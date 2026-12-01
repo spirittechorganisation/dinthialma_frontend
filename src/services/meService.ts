@@ -15,7 +15,7 @@ import type { Tontine, RythmeUnite } from '@/types/tontine'
 import type { Cotisation } from '@/types/cotisation'
 import type { TontineStats } from '@/types/dashboard'
 import type {
-  MaTontine, MonRole, CotisantSummary, CotisantTontineSummary, CotisationDue, EcheanceARegulariser,
+  MaTontine, MonRole, CotisantSummary, CotisantTontineSummary, CotisationDue, EcheanceARegulariser, RetraitEnCours,
   GestionSummary, GestionTontineSummary, CotisationAValider,
   ActiviteItem, ActiviteType, ModeAccueil, MesJackpots, JackpotRecu, JackpotAVenir, ModeAttribution,
 } from '@/types/me'
@@ -57,6 +57,8 @@ interface RawCotisantTontine {
   totalJackpotsRecus?: number; nombreJackpotsRecus?: number
   /** Épargne (B42) */
   totalRetire?: number | null; solde?: number | null; soldeLe?: string | null
+  /** Demande de retrait en cours (B42 lot 2) */
+  retraitEnCours?: RetraitEnCours | null
   cycleEnCours?: { cycleId: string; numeroCycle: number; dateDebut: string; dateFin: string }
   cotisationDue?: {
     montant?: number; montantLibre?: boolean; montantMinimum?: number; dateLimite: string
@@ -126,6 +128,7 @@ export const meService = {
       totalRetire: numOuNull(t.totalRetire),
       solde: numOuNull(t.solde),
       soldeLe: ouNull(t.soldeLe),
+      retraitEnCours: t.retraitEnCours?.retraitId ? { ...t.retraitEnCours, montant: num(t.retraitEnCours.montant) } : null,
       toursPayes: num(t.toursPayes),
       toursTotal: num(t.toursTotal),
       // Toujours 0 pour une tontine événementielle (pas de jackpot)
@@ -190,6 +193,7 @@ export const meService = {
         cotisationsEnRetard: num(s.cotisationsEnRetard),
         demandesEnAttente: num(s.demandesEnAttente),
         prioritesEnAttente: num((s as { prioritesEnAttente?: unknown }).prioritesEnAttente),
+        retraitsEnAttente: num(s.retraitsEnAttente),
         montantTotalValide: num(s.montantTotalValide),
         gagnantsADesigner: !!s.gagnantsADesigner,
         cycleEnCours: c ? {

@@ -49,6 +49,15 @@ export interface CotisationDue {
   motifDernierRefus: string | null
 }
 
+/** Ma demande de retrait en cours (B42 lot 2, /me/summary) */
+export interface RetraitEnCours {
+  retraitId: string
+  statut: 'DEMANDE' | 'ACCEPTE' | 'REMIS' | 'REFUSE' | 'ANNULE'
+  nature: 'PARTIEL' | 'TOTAL'
+  montant: number
+  demandeLe: string
+}
+
 /** Échéance d'un tour déjà remis que je n'ai pas payée : reste payable (B33) */
 export interface EcheanceARegulariser {
   cycleId: string
@@ -79,6 +88,8 @@ export interface CotisantTontineSummary {
   totalRetire?: number | null
   solde?: number | null
   soldeLe?: string | null
+  /** B42 lot 2 : ma demande de retrait en cours ; absente sinon */
+  retraitEnCours?: RetraitEnCours | null
   toursPayes: number
   toursTotal: number
   /** Total des jackpots reçus dans cette tontine (déduit de /me/jackpots) */
@@ -114,6 +125,8 @@ export interface GestionTontineSummary {
   demandesEnAttente: number
   /** Demandes de priorité de jackpot en attente (ROTATIVE uniquement) */
   prioritesEnAttente: number
+  /** Demandes de retrait d'épargne à traiter (DEMANDE ou ACCEPTE, B42 lot 2) ; 0 en rotative */
+  retraitsEnAttente: number
   montantTotalValide: number
   /** ROTATIVE à ordre MANUEL avec un tour terminé sans gagnant */
   gagnantsADesigner: boolean

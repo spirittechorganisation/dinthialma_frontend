@@ -18,6 +18,7 @@ import {
 import { Modal } from '@/components/ui/Modal'
 import { PageDesktop, EnTetePage, BoutonEnTete, CarteChiffre, CarteSection } from '@/components/desktop/DesktopUi'
 import { HomeTontinesPanel } from '@/components/home/HomeTontinesPanel'
+import { aValiderDe } from '@/lib/gestion'
 import { affichageActivite } from '@/components/home/ActivityFeed'
 import { useMesJackpots } from '@/hooks/useMe'
 import { formatF, formatDateCourte, formatDateHeure } from '@/lib/format'
@@ -69,7 +70,8 @@ export function HomeDesktop(p: HomeDesktopProps) {
       : null
     const ontPaye = avecTour.reduce((s, t) => s + (t.cycleEnCours?.membresAyantPaye ?? 0), 0)
     const actifs = avecTour.reduce((s, t) => s + (t.cycleEnCours?.membresActifs ?? 0), 0)
-    const aValider = lignes.reduce((s, t) => s + t.cotisationsEnAttente + t.demandesEnAttente, 0)
+    // FR35 : paiements, demandes d'adhésion et demandes de retrait
+    const aValider = aValiderDe(lignes)
     const pasPaye = avecTour.reduce((s, t) => {
       const c = t.cycleEnCours!
       return s + Math.max(0, c.membresActifs - c.membresAyantPaye - c.membresEnAttente)

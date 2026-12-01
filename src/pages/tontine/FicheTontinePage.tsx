@@ -24,6 +24,7 @@ import { useCycles } from '@/hooks/useCycles'
 import { useMembres } from '@/hooks/useMembres'
 import { useRecapCycle, useValiderCotisation } from '@/hooks/useCotisations'
 import { EpargneParMembre, RepartitionFinale } from '@/components/epargne/TableauxEpargne'
+import { RetraitMembre } from '@/components/epargne/RetraitMembre'
 import { useActiverTontine } from '@/hooks/useTontines'
 import { useCotisantSummary, useCotisationsParStatut } from '@/hooks/useMe'
 import { useLocalPreference } from '@/hooks/useLocalPreference'
@@ -327,6 +328,9 @@ export function FicheTontinePage() {
               ))}
             </div>
           )}
+
+          {/* FR35 : demande de retrait par le membre (B42 lot 2) */}
+          {v.vue === 'COTISE' && isEvent && maLigne && <RetraitMembre tontine={t} ligne={maLigne} />}
 
           {/* FR29 : épargne par membre (gestionnaire), puis répartition finale relue depuis /distribution */}
           {gerant && epargneEnCours && <EpargneParMembre tontineId={id} />}

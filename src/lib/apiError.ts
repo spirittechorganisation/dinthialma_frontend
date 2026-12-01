@@ -38,6 +38,7 @@ export type ApiErrorCode =
   // Retraits d'une épargne et répartition finale (B42, B51) : textes avec montants dans lib/retraits
   | 'RETRAIT_SOLDE_INSUFFISANT' | 'RETRAIT_COTISATIONS_EN_ATTENTE' | 'RETRAIT_INTERDIT' | 'MEMBRE_SOLDE'
   | 'RETRAIT_NON_ANNULABLE' | 'RETRAIT_NON_DISPONIBLE' | 'DISTRIBUTION_NON_FAITE'
+  | 'RETRAIT_DEJA_EN_COURS' | 'RETRAIT_NOT_PENDING'
   // Commissions (B30)
   | 'COMMISSION_ALREADY_EXISTS' | 'COMMISSION_PERCENTAGE_TOO_HIGH'
   // Clôture de tontine (B33 / TERMINEE)
@@ -129,6 +130,9 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   MODE_REMISE_INDISPONIBLE: 'Cette option de remise n’est pas possible pour ce tour.',
   COMMISSION_ALREADY_EXISTS: 'Cette commission existe déjà.',
   COMMISSION_PERCENTAGE_TOO_HIGH: 'La commission ne peut pas dépasser 100 %.',
+  // Demandes de retrait (B42 lot 2) ; les autres codes de retrait ont leur texte dans lib/retraits
+  RETRAIT_DEJA_EN_COURS: 'Vous avez déjà une demande de retrait en cours.',
+  RETRAIT_NOT_PENDING: 'Cette demande a déjà été traitée : la liste est à jour.',
   DESIGNATION_EN_ATTENTE: 'Désignez d’abord le gagnant du tour précédent.',
   NO_CYCLE_IN_PROGRESS: "Le tour n'est pas en cours.",
   AMOUNT_BELOW_MINIMUM: 'Montant inférieur au minimum.',
