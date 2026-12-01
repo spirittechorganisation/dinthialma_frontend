@@ -38,6 +38,8 @@ export type ApiErrorCode =
   // Retraits d'une épargne et répartition finale (B42, B51) : textes avec montants dans lib/retraits
   | 'RETRAIT_SOLDE_INSUFFISANT' | 'RETRAIT_COTISATIONS_EN_ATTENTE' | 'RETRAIT_INTERDIT' | 'MEMBRE_SOLDE'
   | 'RETRAIT_NON_ANNULABLE' | 'RETRAIT_NON_DISPONIBLE' | 'DISTRIBUTION_NON_FAITE'
+  // Reprise d'une épargne commencée sur un cahier (B41)
+  | 'REPRISE_NON_AUTORISEE' | 'REPRISE_FIGEE' | 'REPRISE_DATE_INVALIDE' | 'TOUR_DE_REPRISE'
   // Commissions (B30)
   | 'COMMISSION_ALREADY_EXISTS' | 'COMMISSION_PERCENTAGE_TOO_HIGH'
   // Clôture de tontine (B33 / TERMINEE)
@@ -137,6 +139,11 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   COTISATION_NOT_PENDING: 'Ce paiement a déjà été traité.',
   CYCLE_ALREADY_IN_PROGRESS: "Un tour est déjà en cours : clôturez-le d'abord.",
   CODE_LIST_SYSTEM_VALUE: 'Valeur système : suppression impossible.',
+  // Reprise du cahier (B41)
+  REPRISE_NON_AUTORISEE: 'La reprise du cahier n’existe que pour une épargne en cours.',
+  REPRISE_FIGEE: 'La reprise du cahier est figée : les soldes ne sont plus modifiables.',
+  REPRISE_DATE_INVALIDE: 'La date du cahier doit être antérieure à la date de début de l’épargne.',
+  TOUR_DE_REPRISE: 'Aucun paiement sur la reprise du cahier : choisissez une période de l’épargne.',
   // Clôture tontine
   TONTINE_NON_CLOTURABLE: "Cette tontine ne peut pas être clôturée pour le moment.",
   TONTINE_CLOTURE_A_CONFIRMER: "Des points restent en suspens. Vérifiez et confirmez la clôture.",

@@ -19,6 +19,7 @@ import { useOnline } from '@/hooks/useOnline'
 import { formatF, formatDateCourte, formatEcheance } from '@/lib/format'
 import { TOUR_STATUT, aujourdhuiIso } from '@/lib/tontineLabels'
 import { messageErreur } from '@/lib/apiError'
+import { estTourDeReprise } from '@/lib/periodes'
 import { CycleStatut, ModeCycle, TontineStatut } from '@/types/common'
 import { TontineType } from '@/types/tontine'
 import type { Cycle } from '@/types/cycle'
@@ -31,7 +32,8 @@ export function ToursPage() {
   const v = useTontineVue(id)
   const t = v.tontine
   const { data, isLoading, isError, refetch } = useCycles(id, 0, 200)
-  const cycles = [...(data?.content ?? [])].sort((a, b) => b.numeroCycle - a.numeroCycle)
+  // FR34 : le tour de reprise n° 0 (soldes du cahier) n'est pas un tour payable
+  const cycles = [...(data?.content ?? [])].filter((c) => !estTourDeReprise(c)).sort((a, b) => b.numeroCycle - a.numeroCycle)
   const enCours = cycles.find((c) => c.statut === CycleStatut.EN_COURS)
   const autres = cycles.filter((c) => c.id !== enCours?.id)
   const isEvent = t?.tontineType === TontineType.EVENEMENTIELLE

@@ -33,6 +33,8 @@ export enum NotificationType {
   TONTINE_CLOTUREE            = 'TONTINE_CLOTUREE',
   /** Membre : un retrait de son épargne a été enregistré par le gestionnaire (B42) ; lien membreId */
   RETRAIT_REMIS               = 'RETRAIT_REMIS',
+  /** Membre : son solde de départ repris du cahier, au gel de la reprise (B41) */
+  SOLDE_DEPART                = 'SOLDE_DEPART',
 }
 
 export interface NotificationItem {

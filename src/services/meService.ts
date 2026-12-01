@@ -57,6 +57,8 @@ interface RawCotisantTontine {
   totalJackpotsRecus?: number; nombreJackpotsRecus?: number
   /** Épargne (B42) */
   totalRetire?: number | null; solde?: number | null; soldeLe?: string | null
+  /** Reprise du cahier (B41) */
+  soldeReprise?: number | null; dateDebutReelle?: string | null
   cycleEnCours?: { cycleId: string; numeroCycle: number; dateDebut: string; dateFin: string }
   cotisationDue?: {
     montant?: number; montantLibre?: boolean; montantMinimum?: number; dateLimite: string
@@ -126,6 +128,9 @@ export const meService = {
       totalRetire: numOuNull(t.totalRetire),
       solde: numOuNull(t.solde),
       soldeLe: ouNull(t.soldeLe),
+      // Reprise du cahier (B41) : absents sans reprise
+      soldeReprise: numOuNull(t.soldeReprise),
+      dateDebutReelle: ouNull(t.dateDebutReelle),
       toursPayes: num(t.toursPayes),
       toursTotal: num(t.toursTotal),
       // Toujours 0 pour une tontine événementielle (pas de jackpot)

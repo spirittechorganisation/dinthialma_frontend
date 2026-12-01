@@ -48,6 +48,10 @@ export interface Tontine extends RythmeTontine {
   modeRemise?: ModeRemise | null
   /** Retraits avant la fin (B42) : LIBRE ou INTERDIT ; une rotative est toujours INTERDIT */
   regleRetrait?: 'LIBRE' | 'INTERDIT' | null
+  /** B41 : début du cahier quand l'épargne a commencé avant l'application (AAAA-MM-JJ) */
+  dateDebutReelle?: string | null
+  /** B41 : soldes de départ figés (plus modifiables) */
+  repriseFigee?: boolean | null
   /** null pour EVENEMENTIELLE */
   ordreBeneficiaire?: string | null
   /** null pour EVENEMENTIELLE */
