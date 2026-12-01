@@ -32,7 +32,7 @@ export type ApiErrorCode =
   | 'RYTHME_INVALIDE' | 'JOUR_ECHEANCE_INVALIDE' | 'HEURE_ECHEANCE_INVALIDE' | 'RYTHME_NON_MODIFIABLE'
   | 'ECHEANCE_NON_MODIFIABLE' | 'COTISATIONS_PAR_TOUR_INVALIDE' | 'COTISATIONS_PAR_TOUR_NON_MODIFIABLE'
   | 'ECHEANCE_INTROUVABLE' | 'ECHEANCE_NON_OUVERTE' | 'REGULARISATION_IMPOSSIBLE'
-  | 'REMISE_JACKPOT_INCOMPLETE' | 'MODE_REMISE_INDISPONIBLE'
+  | 'REMISE_JACKPOT_INCOMPLETE' | 'MODE_REMISE_INDISPONIBLE' | 'REMISE_AUTOMATIQUE_NON_DISPONIBLE'
   // Garde-fous de date et membres non actifs (B44 à B47) : textes avec date dans lib/periodes
   | 'DATE_DEBUT_PASSEE' | 'TOUR_NON_COMMENCE' | 'CLOTURE_FINALE_PREMATUREE' | 'MEMBRE_INACTIF'
   // Retraits d'une épargne et répartition finale (B42, B51) : textes avec montants dans lib/retraits
@@ -127,6 +127,7 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   REGULARISATION_IMPOSSIBLE: 'Ce retard ne peut pas être payé ici. Contactez votre gestionnaire.',
   REMISE_JACKPOT_INCOMPLETE: 'Le jackpot n’est pas complet : attendez les retardataires ou choisissez une autre option.',
   MODE_REMISE_INDISPONIBLE: 'Cette option de remise n’est pas possible pour ce tour.',
+  REMISE_AUTOMATIQUE_NON_DISPONIBLE: 'La remise automatique n’existe que pour une tontine « chacun son tour ».',
   COMMISSION_ALREADY_EXISTS: 'Cette commission existe déjà.',
   COMMISSION_PERCENTAGE_TOO_HIGH: 'La commission ne peut pas dépasser 100 %.',
   // Règle de retrait fixée au démarrage (B56)

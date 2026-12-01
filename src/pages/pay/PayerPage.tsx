@@ -33,7 +33,7 @@ import { CotisationStatut, MembreStatut } from '@/types/common'
 import { TontineType } from '@/types/tontine'
 import type { CotisantTontineSummary } from '@/types/me'
 
-/** Cotisations en retard d'une tontine : tours déjà remis + cotisations passées du tour en cours */
+/** Cotisations en retard d'une tontine : tours précédents (remis ou restés ouverts, B33) + cotisations passées du tour en cours */
 const nbRetards = (l: CotisantTontineSummary) => l.echeancesARegulariser.length + (l.cotisationDue?.echeancesEnRetard ?? 0)
 const limiteDe = (l: CotisantTontineSummary) => l.cotisationDue?.echeanceAt ?? l.cotisationDue?.dateLimite ?? null
 
