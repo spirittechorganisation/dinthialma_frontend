@@ -80,6 +80,10 @@ export interface CotisantTontineSummary {
   totalRetire?: number | null
   solde?: number | null
   soldeLe?: string | null
+  /** B41 : mon solde de départ repris du cahier, déjà inclus dans totalCotiseValide ; absent sans reprise */
+  soldeReprise?: number | null
+  /** B41 : début du cahier (AAAA-MM-JJ) */
+  dateDebutReelle?: string | null
   toursPayes: number
   toursTotal: number
   /** Total des jackpots reçus dans cette tontine (déduit de /me/jackpots) */
@@ -165,6 +169,8 @@ export type ActiviteType =
   | 'JACKPOT_RECU'
   /** Part nette reçue à la clôture d'une tontine événementielle (sens GAIN) */
   | 'DISTRIBUTION_RECUE'
+  /** Solde de départ repris du cahier (B41), daté du début du cahier */
+  | 'REPRISE'
 
 export interface ActiviteItem {
   id: string

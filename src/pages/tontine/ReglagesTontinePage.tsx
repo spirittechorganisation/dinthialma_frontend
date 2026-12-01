@@ -7,11 +7,11 @@
  * Membre / lecture : règles, gestionnaire à contacter, commissions en consultation.
  */
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { clsx } from 'clsx'
 import { RegleRetrait } from '@/components/epargne/RegleRetrait'
-import { Phone, Plus, Pencil, Trash2, RotateCw, CheckCircle2, Circle, AlertTriangle, Star } from 'lucide-react'
+import { Phone, Plus, Pencil, Trash2, RotateCw, CheckCircle2, Circle, AlertTriangle, Star, BookOpen, ChevronRight } from 'lucide-react'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { Modal } from '@/components/ui/Modal'
 import { QrCard } from '@/components/home/QrCard'
@@ -28,6 +28,7 @@ import { Stepper } from '@/components/ui/Stepper'
 import { useOnline } from '@/hooks/useOnline'
 import { formatDateCourte } from '@/lib/format'
 import { formatPhoneLocal, toLocalPhone } from '@/lib/phone'
+import { jourMoisAnnee } from '@/lib/periodes'
 import {
   libelleMontant, rythmeDe, rythmePhraseDe, echeancePhrase, dureeTour, capital,
   HEURE_ECHEANCE_DEFAUT, DECLENCHEMENTS, MODES_REMISE, modeRemiseLabel,
@@ -343,6 +344,9 @@ export function ReglagesTontinePage() {
           </section>
         )}
 
+        {/* FR34 : reprise d'une épargne commencée sur un cahier (B41), dès le brouillon ; jamais en rotative */}
+        {gerant && isEvent && (!terminee || !!t.dateDebutReelle) && <LienReprise tontine={t} />}
+
         {/* FR29 : retraits anticipés d'une épargne (B42) */}
         {gerant && isEvent && !terminee && <RegleRetrait tontineId={id} regle={t.regleRetrait} online={online} />}
 
@@ -648,6 +652,23 @@ function SectionPriorites({ tontineId, online }: { tontineId: string; online: bo
         )}
       </Modal>
     </>
+  )
+}
+
+/** FR34 — Accès à l'écran « Reprise du cahier » (saisie, ou relecture une fois figée) */
+function LienReprise({ tontine: t }: { tontine: Tontine }) {
+  const detail = t.dateDebutReelle
+    ? `Commencée sur cahier le ${jourMoisAnnee(t.dateDebutReelle)}${t.repriseFigee ? ' · figée' : ''}`
+    : 'Votre épargne a commencé sur un cahier ? Reportez le solde de chacun.'
+  return (
+    <Link to={`/tontine/${t.id}/reprise`} className="bg-white rounded-3xl shadow-sm p-4 flex items-center gap-3 hover:bg-neutral-50">
+      <span className="w-10 h-10 rounded-full bg-amber-50 text-amber-800 flex items-center justify-center flex-shrink-0"><BookOpen size={18} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-neutral-900">Reprise du cahier</span>
+        <span className="block text-sm text-neutral-500">{detail}</span>
+      </span>
+      <ChevronRight size={18} className="text-neutral-400 flex-shrink-0" />
+    </Link>
   )
 }
 

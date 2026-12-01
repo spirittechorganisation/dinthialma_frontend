@@ -16,7 +16,7 @@ import { InitialsAvatar } from '@/components/ui/Section'
 import { ChipRow, FilterChip } from '@/components/ui/ChipRow'
 import { telechargerCsv } from '@/lib/exportCsv'
 import { messageErreur } from '@/lib/apiError'
-import { erreurTontine, nomPeriode } from '@/lib/periodes'
+import { erreurTontine, jourMoisAnnee, nomPeriode } from '@/lib/periodes'
 import { Modal } from '@/components/ui/Modal'
 import { AddMembreModal } from '@/components/shared/AddMembreModal'
 import { useTontineVue } from '@/hooks/useTontineVue'
@@ -179,7 +179,11 @@ export function FicheTontinePage() {
     // FR29 : retraits du membre (vue « Je cotise »)
     !gerant && isEvent && maLigne?.soldeLe ? 'Soldé' : null,
     !gerant && isEvent && (maLigne?.totalRetire ?? 0) > 0 ? `retiré ${formatF(maLigne?.totalRetire)}` : null,
+    // FR34 : part de mon cotisé reprise du cahier (B41)
+    !gerant && isEvent && (maLigne?.soldeReprise ?? 0) > 0 ? `dont ${formatF(maLigne?.soldeReprise)} du cahier` : null,
   ].filter(Boolean).join(' · ')
+  // FR34 : épargne commencée sur un cahier papier avant l'application
+  const debutCahier = t.dateDebutReelle ?? maLigne?.dateDebutReelle
   const pct = gerant && t.montant && actifsRecap ? Math.min(100, Math.round((collecte / (t.montant * actifsRecap)) * 100)) : null
 
   // Boutons pilule
@@ -305,6 +309,7 @@ export function FicheTontinePage() {
               {libelleMontant(t)}
               {etat ? ` · ${etat}` : ''}
             </p>
+            {debutCahier && <p className="mt-1 text-sm text-neutral-500">Commencée sur cahier le {jourMoisAnnee(debutCahier)}</p>}
             {pct !== null && (
               <div className="mt-3 mx-auto max-w-xs h-2 rounded-full bg-white lg:bg-neutral-100 overflow-hidden">
                 <div className="h-full bg-primary-600 rounded-full" style={{ width: `${pct}%` }} />
@@ -568,7 +573,8 @@ function TableauPaiements({ tontineId, nomTour, gerant, cotisant, groupes, cycle
                 const st = STATUT_PILL[c.statut]
                 const nom = `${c.membre.firstName} ${c.membre.lastName}`.trim()
                 const cycle = cycles.find((cy) => cy.id === c.cycleId)
-                const saisiPar = c.enregistrePar ? `${c.enregistrePar.firstName} ${c.enregistrePar.lastName}`.trim() : 'Le membre'
+                // FR34 : solde de départ repris du cahier (B41)
+                const saisiPar = c.origine === 'REPRISE' ? 'Reprise du cahier' : c.enregistrePar ? `${c.enregistrePar.firstName} ${c.enregistrePar.lastName}`.trim() : 'Le membre'
                 const ouvrir = () => navigate(`/recu/${tontineId}/${c.id}`)
                 return (
                   <tr key={c.id} onClick={ouvrir} className="border-t border-neutral-100 cursor-pointer hover:bg-neutral-50">
