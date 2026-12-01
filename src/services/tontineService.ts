@@ -1,7 +1,7 @@
 import api from './api'
 import {
   Tontine, CreateTontineRequest, UpdateTontineRequest, Commission, CreateCommissionRequest, UpdateCommissionRequest,
-  ModifierEcheanceRequest, ModeRemise, SimulationParams, SimulationCalendrier,
+  ModifierEcheanceRequest, ModifierReglagesRequest, SimulationParams, SimulationCalendrier,
   CloturerTontineRequest,
 } from '@/types/tontine'
 import { PageResponse, CustomResponse, RawPage, toPage } from '@/types/common'
@@ -70,7 +70,8 @@ export const tontineService = {
   },
 
   // ─── Option de remise du jackpot par défaut (B33, rotative) ─────────────────
-  modifierReglages: async (id: string, request: { modeRemise?: ModeRemise }): Promise<Tontine> => {
+  // ─── Ouverture des tours et remise automatique (B33 lot 3) ─────────────────
+  modifierReglages: async (id: string, request: ModifierReglagesRequest): Promise<Tontine> => {
     const response = await api.patch<CustomResponse<Tontine>>(`/v1/tontines/${id}/reglages`, request)
     return response.data.data
   },

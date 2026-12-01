@@ -23,6 +23,7 @@ function categorie(type: NotificationType): Categorie {
     case NotificationType.JACKPOT_PRET:
     case NotificationType.COMPLEMENT_A_REMETTRE:
     case NotificationType.GAGNANTS_A_DESIGNER:
+    case NotificationType.REMISE_AUTO_IMPOSSIBLE:
     case NotificationType.PRIORITE_JACKPOT_DEMANDEE:
     case NotificationType.PRIORITE_JACKPOT_ACCORDEE:
     case NotificationType.PRIORITE_JACKPOT_REFUSEE: return 'jackpot'
@@ -96,6 +97,9 @@ function destination(n: NotificationItem, t: MaTontine | undefined): string | nu
     case NotificationType.GAGNANTS_A_DESIGNER:
       // Gestionnaire : jackpot à remettre, complément à remettre, gagnant à désigner → le tour concerné
       return tour
+    // FR33 : remise automatique impossible → l'aperçu de remise du tour
+    case NotificationType.REMISE_AUTO_IMPOSSIBLE:
+      return tid && n.cycleId ? `/tontine/${tid}/tours/${n.cycleId}?remise=1` : tour
     // Règles modifiées par le gestionnaire (échéance, rappels, ordre) → les règles de la tontine
     case NotificationType.REGLES_MODIFIEES:
     case NotificationType.ORDRE_BENEFICIAIRE_MODIFIE:
