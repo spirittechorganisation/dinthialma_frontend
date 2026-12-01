@@ -102,6 +102,8 @@ export interface CreateTontineRequest {
   nomEvenement?: string
   montantLibre?: boolean
   montantMinimum?: number
+  /** B56 : retraits avant la fin, convenus à la création (absent = LIBRE, défaut du backend ; ignoré en rotative) */
+  regleRetrait?: 'LIBRE' | 'INTERDIT'
 }
 
 // ─── Requête mise à jour ──────────────────────────────────────────────────────

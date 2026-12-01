@@ -337,7 +337,8 @@ export function ReglagesTontinePage() {
         )}
 
         {/* FR29 : retraits anticipés d'une épargne (B42) */}
-        {gerant && isEvent && !terminee && <RegleRetrait tontineId={id} regle={t.regleRetrait} online={online} />}
+        {/* FR36 (B56) : modifiable en brouillon seulement, lecture seule une fois l'épargne démarrée */}
+        {gerant && isEvent && !terminee && <RegleRetrait tontineId={id} regle={t.regleRetrait} online={online} modifiable={brouillon} />}
 
         {gerant && !isEvent && t.statut === TontineStatut.ACTIVE && (
           <SectionPriorites tontineId={id} online={online} />

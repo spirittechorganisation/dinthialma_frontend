@@ -72,7 +72,8 @@ export function useModifierRegleRetrait() {
   return useMutation({
     mutationFn: ({ tontineId, regleRetrait }: { tontineId: string; regleRetrait: RegleRetrait }) =>
       retraitService.modifierRegle(tontineId, regleRetrait),
-    onSuccess: (_, { tontineId }) => {
+    // FR36 : même en échec (REGLE_RETRAIT_NON_MODIFIABLE, épargne démarrée entre-temps), la tontine est relue
+    onSettled: (_, __, { tontineId }) => {
       queryClient.invalidateQueries({ queryKey: ['tontine', tontineId] })
       queryClient.invalidateQueries({ queryKey: ['me'] })
     },

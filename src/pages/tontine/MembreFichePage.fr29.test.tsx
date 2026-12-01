@@ -178,11 +178,12 @@ describe('FR29 MembreFichePage — Enregistrer un retrait', () => {
     expect(within(formulaire).getByRole('link', { name: 'Ouvrir À valider' })).toHaveAttribute('href', '/a-valider?tontine=t1')
   })
 
-  it('retraits interdits : pas de bouton, lien vers les Réglages', async () => {
+  // Adapté par FR36 (B56) : la règle est fixée au démarrage, le lien ne propose plus de l'« autoriser » mais de la voir
+  it('retraits interdits : pas de bouton, lien vers la règle dans les Réglages', async () => {
     epargne({ regleRetrait: 'INTERDIT' })
     afficher()
 
-    expect(await screen.findByRole('link', { name: 'Les autoriser' })).toHaveAttribute('href', '/tontine/t1/reglages')
+    expect(await screen.findByRole('link', { name: 'Voir la règle' })).toHaveAttribute('href', '/tontine/t1/reglages')
     expect(screen.queryByRole('button', { name: 'Enregistrer un retrait' })).not.toBeInTheDocument()
   })
 })
