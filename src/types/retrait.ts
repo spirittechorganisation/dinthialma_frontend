@@ -22,6 +22,23 @@ export interface SaisirRetraitRequest {
   dateRemise?: string
 }
 
+/** POST /v1/tontines/{id}/retraits : demande du membre, pour lui-même (B42 lot 2) */
+export interface DemanderRetraitRequest {
+  nature: NatureRetrait
+  /** PARTIEL seulement (francs entiers, ≤ solde) ; TOTAL = tout le solde */
+  montant?: number
+  /** Facultatif, visible du gestionnaire */
+  motif?: string
+}
+
+/** PUT …/retraits/{rid}/remettre : depuis DEMANDE ou ACCEPTE */
+export interface RemettreRetraitRequest {
+  methodePaiement: string
+  referenceTransaction?: string
+  /** Date-heure locale de Dakar, sans fuseau ; absente = maintenant */
+  dateRemise?: string
+}
+
 export interface Retrait {
   id: string
   tontineId: string
@@ -34,12 +51,19 @@ export interface Retrait {
   frais: number
   statut: StatutRetrait
   origine: 'MEMBRE' | 'GESTIONNAIRE'
-  methodePaiement: string
+  /** Vide tant qu'une demande n'est pas remise */
+  methodePaiement: string | null
   referenceTransaction?: string | null
   motif?: string | null
-  dateRemise: string
+  /** null tant qu'une demande n'est pas remise */
+  dateRemise: string | null
   motifAnnulation?: string | null
   dateAnnulation?: string | null
+  /** Demande acceptée (B42 lot 2) */
+  dateAcceptation?: string | null
+  /** Demande refusée : motif transmis au membre */
+  motifRefus?: string | null
+  dateRefus?: string | null
   /** Solde du membre après la création ou l'annulation ; absent dans les listes */
   soldeRestant?: number | null
   createdAt: string

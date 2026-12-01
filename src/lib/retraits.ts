@@ -22,7 +22,7 @@ export const MOYENS_REMISE = [
   { value: 'ORANGE_MONEY', label: 'Orange Money', phrase: 'par Orange Money', reference: true },
 ] as const
 
-export function moyenRemise(value: string) {
+export function moyenRemise(value: string | null | undefined) {
   return MOYENS_REMISE.find((m) => m.value === value) ?? MOYENS_REMISE[0]
 }
 
@@ -75,6 +75,36 @@ export function phraseRemise(r: { prenom: string; montant: number; methode: stri
   }
   return `${remettre} Il lui restera ${formatF(Math.max(0, r.solde - r.montant))}.`
 }
+
+/** FR35 — Contrôle d'une demande du membre avant l'envoi (le backend refait les mêmes) ; null si tout va bien */
+export function verifierDemande(r: { nature: NatureRetrait; montant: number; solde: number }): string | null {
+  if (r.solde <= 0) return 'Rien à retirer : votre solde est de 0F.'
+  if (r.nature === 'PARTIEL') {
+    if (r.montant <= 0) return 'Indiquez le montant demandé.'
+    if (r.montant > r.solde) return `Votre solde est de ${formatF(r.solde)} : la demande ne peut pas le dépasser.`
+  }
+  return null
+}
+
+/**
+ * FR35 — Récapitulatif d'une demande du membre :
+ * « Demander 10.000F sur votre solde de 44.000F. Il vous restera 34.000F. »
+ * Total : « Demander tout votre solde (44.000F). Une fois remis, vous serez soldé(e) : … »
+ */
+export function phraseDemande(r: { nature: NatureRetrait; montant: number; solde: number }): string {
+  if (r.nature === 'TOTAL') {
+    return `Demander tout votre solde (${formatF(r.solde)}). Une fois remis, vous serez soldé(e) : plus de cotisation, et rien à recevoir à la fin.`
+  }
+  return `Demander ${formatF(r.montant)} sur votre solde de ${formatF(r.solde)}. Il vous restera ${formatF(Math.max(0, r.solde - r.montant))}.`
+}
+
+/** FR35 — « Retrait de 10.000F » ou « Tout le solde » (une demande totale porte sur le solde au moment de la remise) */
+export function libelleDemande(r: { nature: NatureRetrait; montant: number }): string {
+  return r.nature === 'TOTAL' ? 'Tout le solde' : `Retrait de ${formatF(r.montant)}`
+}
+
+/** « d’Awa », « de Binta » (élision devant une voyelle ou un h) */
+export const deMembre = (prenom: string) => (/^[aeiouyhéèêâîôû]/i.test(prenom) ? `d’${prenom}` : `de ${prenom}`)
 
 export interface ErreurRetrait {
   code: ApiErrorCode

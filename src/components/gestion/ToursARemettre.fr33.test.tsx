@@ -17,7 +17,7 @@ function ligne(surcharge: Partial<GestionTontineSummary>): GestionTontineSummary
   return {
     tontineId: 't1', nom: 'Famille', tontineType: 'ROTATIVE' as GestionTontineSummary['tontineType'],
     montant: 5000, montantLibre: false, cotisationsEnAttente: 0, cotisationsEnRetard: 0, demandesEnAttente: 0,
-    prioritesEnAttente: 0, montantTotalValide: 0, gagnantsADesigner: false, cycleEnCours: null, toursARemettre: [],
+    prioritesEnAttente: 0, retraitsEnAttente: 0, montantTotalValide: 0, gagnantsADesigner: false, cycleEnCours: null, toursARemettre: [],
     ...surcharge,
   }
 }
