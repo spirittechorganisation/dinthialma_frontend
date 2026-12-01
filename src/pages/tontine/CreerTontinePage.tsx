@@ -32,9 +32,10 @@ import { Stepper } from '@/components/ui/Stepper'
 import { RythmeSlider } from '@/components/ui/RythmeSlider'
 import { EcheancePicker } from '@/components/tontine/EcheancePicker'
 import { CalendrierApercu } from '@/components/tontine/CalendrierApercu'
+import { ChoixOuvertureTours, InterrupteurRemiseAuto } from '@/components/tontine/ReglagesTours'
 import { aujourdhuiDakar, dateDebutPassee, erreurTontine } from '@/lib/periodes'
 import { ModeCycle } from '@/types/common'
-import { TontineType, type CreateTontineRequest, type Commission, type DeclenchementJackpot } from '@/types/tontine'
+import { TontineType, type CreateTontineRequest, type Commission, type DeclenchementJackpot, type OuvertureTours } from '@/types/tontine'
 
 type Objectif =
   | 'classique' | 'quartier' | 'famille' | 'travail' | 'marche'
@@ -108,6 +109,9 @@ export function CreerTontinePage() {
   // Rotative : nombre de cotisations avant chaque remise du jackpot (1 = jackpot à chaque cotisation)
   const [parTour, setParTour] = useState(1)
   const [declenchement, setDeclenchement] = useState<DeclenchementJackpot>('FIN_DU_TOUR')
+  // FR33 (B33 lot 3) : défauts du backend pour une nouvelle tontine, envoyés seulement s'ils changent
+  const [ouverture, setOuverture] = useState<OuvertureTours>('A_LA_DATE')
+  const [remiseAuto, setRemiseAuto] = useState(false)
   // FR36 (B56) : épargne, retraits avant la fin convenus à la création ; LIBRE = défaut du backend, non envoyé
   const [regleRetrait, setRegleRetrait] = useState<'LIBRE' | 'INTERDIT'>('LIBRE')
   const [dateDebut, setDateDebut] = useState(aujourdhui)
@@ -249,6 +253,8 @@ export function CreerTontinePage() {
     if (commissionType) {
       payload.commissions = [{ type: commissionType, valeur: Number(commissionValeur.replace(',', '.')) }]
     }
+    // Défaut du backend (A_LA_DATE, sans remise automatique) : rien à envoyer
+    if (ouverture !== 'A_LA_DATE') payload.ouvertureTours = ouverture
     if (isEvent) {
       payload.dateEcheance = dateEvenement
       payload.nomEvenement = nom.trim()
@@ -264,6 +270,7 @@ export function CreerTontinePage() {
       payload.modeCycle = modeCycle
       payload.cotisationsParTour = parTour
       payload.declenchementJackpot = declenchement
+      if (remiseAuto) payload.remiseAutomatique = true
     }
     creer(payload, {
       onSuccess: async (t) => {
@@ -498,6 +505,20 @@ export function CreerTontinePage() {
                 <p className="mt-1 text-xs text-neutral-500">Convenue avec les membres : elle ne pourra plus changer une fois l’épargne démarrée.</p>
               </section>
             )}
+
+            {isEvent && (
+              <section className="bg-white rounded-3xl shadow-sm">
+                <button onClick={() => setOptionsOpen((v) => !v)} aria-expanded={optionsOpen} className="w-full h-14 px-4 flex items-center justify-between text-left font-medium text-neutral-800">
+                  Plus d'options <ChevronDown size={18} className={optionsOpen ? 'rotate-180 transition' : 'transition'} />
+                </button>
+                {optionsOpen && (
+                  <div className="px-4 pb-4">
+                    <p className="text-sm font-semibold text-neutral-700">Ouverture des périodes</p>
+                    <ChoixOuvertureTours value={ouverture} onChange={setOuverture} isEvent />
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         )}
 
@@ -571,6 +592,11 @@ export function CreerTontinePage() {
                       ))}
                     </div>
                     <p className="mt-2 text-sm text-neutral-500">{DECLENCHEMENTS.find((d) => d.value === declenchement)?.detail}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-neutral-700">Ouverture des tours</p>
+                    <ChoixOuvertureTours value={ouverture} onChange={setOuverture} isEvent={false} />
+                    <InterrupteurRemiseAuto value={remiseAuto} onChange={setRemiseAuto} />
                   </div>
                   <label className="block">
                     <span className="text-sm font-semibold text-neutral-700">Description (facultatif)</span>

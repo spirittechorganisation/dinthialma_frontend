@@ -1,9 +1,11 @@
 /**
- * Retraits anticipés d'une épargne (B42, lot 1) et répartition finale (B51).
+ * Retraits anticipés d'une épargne (B42, lots 1 et 2) et répartition finale (B51).
  */
 import api from './api'
 import { CustomResponse, PageResponse, RawPage, toPage } from '@/types/common'
-import type { DistributionFinale, RegleRetrait, Retrait, SaisirRetraitRequest, SoldeEpargne, StatutRetrait } from '@/types/retrait'
+import type {
+  DemanderRetraitRequest, DistributionFinale, RegleRetrait, RemettreRetraitRequest, Retrait, SaisirRetraitRequest, SoldeEpargne, StatutRetrait,
+} from '@/types/retrait'
 import type { Tontine } from '@/types/tontine'
 
 export const retraitService = {
@@ -26,9 +28,38 @@ export const retraitService = {
     return toPage(response.data.data)
   },
 
-  /** Annule un retrait saisi par erreur (motif obligatoire), avec `soldeRestant` */
-  annuler: async (tontineId: string, retraitId: string, motif: string): Promise<Retrait> => {
-    const response = await api.delete<CustomResponse<Retrait>>(`/v1/tontines/${tontineId}/retraits/${retraitId}`, { data: { motif } })
+  /**
+   * Annule un retrait remis saisi par erreur (motif obligatoire, gestionnaire), ou retire une demande en cours
+   * (motif facultatif, le membre ou le gestionnaire)
+   */
+  annuler: async (tontineId: string, retraitId: string, motif?: string): Promise<Retrait> => {
+    const response = await api.delete<CustomResponse<Retrait>>(`/v1/tontines/${tontineId}/retraits/${retraitId}`, {
+      data: motif?.trim() ? { motif: motif.trim() } : {},
+    })
+    return response.data.data
+  },
+
+  /** Membre, pour lui-même : demande créée DEMANDE ; une seule en cours (RETRAIT_DEJA_EN_COURS) */
+  demander: async (tontineId: string, request: DemanderRetraitRequest): Promise<Retrait> => {
+    const response = await api.post<CustomResponse<Retrait>>(`/v1/tontines/${tontineId}/retraits`, request)
+    return response.data.data
+  },
+
+  /** DEMANDE → ACCEPTE (facultatif : on peut remettre directement) */
+  accepter: async (tontineId: string, retraitId: string): Promise<Retrait> => {
+    const response = await api.put<CustomResponse<Retrait>>(`/v1/tontines/${tontineId}/retraits/${retraitId}/accepter`, {})
+    return response.data.data
+  },
+
+  /** DEMANDE ou ACCEPTE → REMIS ; un total porte sur tout le solde à cette date */
+  remettre: async (tontineId: string, retraitId: string, request: RemettreRetraitRequest): Promise<Retrait> => {
+    const response = await api.put<CustomResponse<Retrait>>(`/v1/tontines/${tontineId}/retraits/${retraitId}/remettre`, request)
+    return response.data.data
+  },
+
+  /** Motif obligatoire, transmis au membre */
+  refuser: async (tontineId: string, retraitId: string, motif: string): Promise<Retrait> => {
+    const response = await api.put<CustomResponse<Retrait>>(`/v1/tontines/${tontineId}/retraits/${retraitId}/refuser`, { motif })
     return response.data.data
   },
 

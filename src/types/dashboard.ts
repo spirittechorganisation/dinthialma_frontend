@@ -82,6 +82,8 @@ export interface TontineStats {
   nombreMembresCotise: number | null
   /** ROTATIVE à ordre MANUEL avec un tour terminé sans gagnant */
   gagnantsADesigner?: boolean
+  /** Demandes de retrait d'épargne à traiter (DEMANDE ou ACCEPTE, B42 lot 2) ; 0 en rotative */
+  retraitsEnAttente?: number
   /** Tours précédents encore ouverts, pas encore remis (ouverture A_LA_DATE, B33 lot 3), par numéro croissant */
   toursARemettre?: TourARemettre[]
 }

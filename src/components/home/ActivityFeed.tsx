@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { Clock, CheckCircle2, AlertTriangle, Trophy, ArrowUpRight, RotateCw, XCircle } from 'lucide-react'
+import { Clock, CheckCircle2, AlertTriangle, Trophy, ArrowUpRight, RotateCw, XCircle, BookOpen } from 'lucide-react'
 import { formatF, formatDateHeure } from '@/lib/format'
 import type { ActiviteItem, ActiviteType, ModeAccueil } from '@/types/me'
 
@@ -11,6 +11,7 @@ const LIBELLES: Record<ActiviteType, string> = {
   COTISATION_REFUSEE: 'Paiement refusé',
   JACKPOT_RECU: 'Jackpot reçu',
   DISTRIBUTION_RECUE: 'Distribution finale',
+  REPRISE: 'Solde de départ (cahier)',
 }
 
 const STATUT: Record<ActiviteType, { label: string; cls: string; icon: JSX.Element }> = {
@@ -21,6 +22,7 @@ const STATUT: Record<ActiviteType, { label: string; cls: string; icon: JSX.Eleme
   COTISATION_REFUSEE: { label: 'Refusé', cls: 'bg-red-50 text-red-700', icon: <XCircle size={13} /> },
   JACKPOT_RECU: { label: 'Reçu', cls: 'bg-yellow-50 text-yellow-800', icon: <Trophy size={13} /> },
   DISTRIBUTION_RECUE: { label: 'Reçu', cls: 'bg-yellow-50 text-yellow-800', icon: <Trophy size={13} /> },
+  REPRISE: { label: 'Cahier', cls: 'bg-neutral-100 text-neutral-700', icon: <BookOpen size={13} /> },
 }
 
 /** Type ajouté plus tard par le backend : on s'appuie sur le libellé et le sens fournis */
