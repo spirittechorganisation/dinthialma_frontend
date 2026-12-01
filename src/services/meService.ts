@@ -192,6 +192,9 @@ export const meService = {
         prioritesEnAttente: num((s as { prioritesEnAttente?: unknown }).prioritesEnAttente),
         montantTotalValide: num(s.montantTotalValide),
         gagnantsADesigner: !!s.gagnantsADesigner,
+        toursARemettre: (s.toursARemettre ?? [])
+          .filter((x) => !!x?.cycleId)
+          .map((x) => ({ cycleId: x.cycleId, numeroCycle: num(x.numeroCycle), dateFin: x.dateFin ?? '' })),
         cycleEnCours: c ? {
           cycleId: c.cycleId,
           numeroCycle: c.numeroCycle,

@@ -18,6 +18,7 @@ import {
 import { Modal } from '@/components/ui/Modal'
 import { PageDesktop, EnTetePage, BoutonEnTete, CarteChiffre, CarteSection } from '@/components/desktop/DesktopUi'
 import { HomeTontinesPanel } from '@/components/home/HomeTontinesPanel'
+import { ToursARemettre } from '@/components/gestion/ToursARemettre'
 import { affichageActivite } from '@/components/home/ActivityFeed'
 import { useMesJackpots } from '@/hooks/useMe'
 import { formatF, formatDateCourte, formatDateHeure } from '@/lib/format'
@@ -60,6 +61,10 @@ export function HomeDesktop(p: HomeDesktopProps) {
   // ─── Chiffres clés ───────────────────────────────────────────────────────
   let chiffres: ReactNode
   let alerteGagnant: { nom: string; id: string } | null = null
+  // FR33 : tontines gérées avec des tours précédents non remis
+  const lignesAvecTours = gere
+    ? (p.gestion?.tontines ?? []).filter((t) => (!p.tontineId || t.tontineId === p.tontineId) && t.toursARemettre.length > 0)
+    : []
   if (gere) {
     const lignes = (p.gestion?.tontines ?? []).filter((t) => !p.tontineId || t.tontineId === p.tontineId)
     const avecTour = lignes.filter((t) => t.cycleEnCours)
@@ -218,9 +223,10 @@ export function HomeDesktop(p: HomeDesktopProps) {
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">{chiffres}</div>
 
           {/* Une seule action, la plus urgente ; « Tout est à jour » reste discret */}
-          {(p.actionCard || alerteGagnant) && (
+          {(p.actionCard || alerteGagnant || lignesAvecTours.length > 0) && (
             <div className="mt-4 space-y-3">
               {p.actionCard}
+              <ToursARemettre lignes={lignesAvecTours} />
               {alerteGagnant && (
                 <section className="bg-white rounded-3xl shadow-sm p-4 flex items-center gap-3">
                   <span className="w-12 h-12 rounded-full bg-amber-50 text-amber-800 flex items-center justify-center flex-shrink-0"><AlertTriangle size={22} /></span>
