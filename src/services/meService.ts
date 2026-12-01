@@ -59,6 +59,8 @@ interface RawCotisantTontine {
   totalRetire?: number | null; solde?: number | null; soldeLe?: string | null
   /** Demande de retrait en cours (B42 lot 2) */
   retraitEnCours?: RetraitEnCours | null
+  /** Reprise du cahier (B41) */
+  soldeReprise?: number | null; dateDebutReelle?: string | null
   cycleEnCours?: { cycleId: string; numeroCycle: number; dateDebut: string; dateFin: string }
   cotisationDue?: {
     montant?: number; montantLibre?: boolean; montantMinimum?: number; dateLimite: string
@@ -129,6 +131,9 @@ export const meService = {
       solde: numOuNull(t.solde),
       soldeLe: ouNull(t.soldeLe),
       retraitEnCours: t.retraitEnCours?.retraitId ? { ...t.retraitEnCours, montant: num(t.retraitEnCours.montant) } : null,
+      // Reprise du cahier (B41) : absents sans reprise
+      soldeReprise: numOuNull(t.soldeReprise),
+      dateDebutReelle: ouNull(t.dateDebutReelle),
       toursPayes: num(t.toursPayes),
       toursTotal: num(t.toursTotal),
       // Toujours 0 pour une tontine événementielle (pas de jackpot)
@@ -196,6 +201,9 @@ export const meService = {
         retraitsEnAttente: num(s.retraitsEnAttente),
         montantTotalValide: num(s.montantTotalValide),
         gagnantsADesigner: !!s.gagnantsADesigner,
+        toursARemettre: (s.toursARemettre ?? [])
+          .filter((x) => !!x?.cycleId)
+          .map((x) => ({ cycleId: x.cycleId, numeroCycle: num(x.numeroCycle), dateFin: x.dateFin ?? '' })),
         cycleEnCours: c ? {
           cycleId: c.cycleId,
           numeroCycle: c.numeroCycle,

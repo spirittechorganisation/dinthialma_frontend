@@ -82,6 +82,12 @@ export function RecuPage() {
   const encaissePar = cot.enregistrePar && cot.enregistrePar.id !== cot.membre?.userId
     ? [cot.enregistrePar.firstName, cot.enregistrePar.lastName].filter(Boolean).join(' ')
     : null
+  // FR34 : `origine` (B41) quand il est fourni ; sinon déduite de l'auteur de l'enregistrement
+  const origineTexte = cot.origine === 'REPRISE'
+    ? 'Reprise du cahier'
+    : cot.origine === 'DECLARATION' || (!cot.origine && !encaissePar)
+      ? 'Déclaré par le membre'
+      : encaissePar ? `Encaissé par ${encaissePar}` : 'Saisi par le gestionnaire'
   const peutModifier = gere && (
     cot.statut === CotisationStatut.EN_ATTENTE ||
     (cot.statut === CotisationStatut.VALIDE && cycle?.statut === CycleStatut.EN_COURS)
@@ -97,7 +103,7 @@ export function RecuPage() {
     // Note du gestionnaire (ex. « Report du cahier du 01/11 au 21/11 »), seulement si elle existe
     ...(cot.note?.trim() ? [['Note', cot.note.trim()] as [string, string]] : []),
     ['Date', formatDateHeure(cot.createdAt)],
-    ['Origine', encaissePar ? `Encaissé par ${encaissePar}` : 'Déclaré par le membre'],
+    ['Origine', origineTexte],
     ...(cot.dateValidation ? [['Validé le', formatDateHeure(cot.dateValidation)] as [string, string]] : []),
     ...(cot.motifRefus ? [['Motif du refus', cot.motifRefus] as [string, string]] : []),
     ...(cot.dateRefus ? [['Refusé le', formatDateHeure(cot.dateRefus)] as [string, string]] : []),

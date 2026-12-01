@@ -26,6 +26,7 @@ import { ServiceGrid, type ServiceItem } from '@/components/home/ServiceGrid'
 import { ActivityFeed } from '@/components/home/ActivityFeed'
 import { HomeDesktop } from '@/components/home/HomeDesktop'
 import { totalAValider } from '@/lib/gestion'
+import { ToursARemettre } from '@/components/gestion/ToursARemettre'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { TontinePickerSheet, MontantsSheet, PlusSheet, dueDetail, type PlusItem } from '@/components/home/HomeSheets'
 import { formatF, safeGet } from '@/lib/format'
@@ -413,6 +414,10 @@ export function HomePage() {
               onShare={mode === 'GERE' ? () => navigate(tontineQr ? `/partager?tontine=${tontineQr.id}` : '/partager') : undefined}
             />
             {actionCard}
+            {/* FR33 : tours précédents restés ouverts (ouverture à la date), accès direct à la remise */}
+            {mode === 'GERE' && !nouvelInscrit && (
+              <ToursARemettre lignes={(gestion.data?.tontines ?? []).filter((t) => !tontineId || t.tontineId === tontineId)} />
+            )}
             <ServiceGrid items={services} />
           </div>
         </div>

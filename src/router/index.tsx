@@ -123,6 +123,7 @@ const ToursPage = lazy(() => import('@/pages/tontine/ToursPage').then(m => ({ de
 const TourPage = lazy(() => import('@/pages/tontine/TourPage').then(m => ({ default: m.TourPage })))
 const MembresTontinePage = lazy(() => import('@/pages/tontine/MembresTontinePage').then(m => ({ default: m.MembresTontinePage })))
 const MembreFichePage = lazy(() => import('@/pages/tontine/MembreFichePage').then(m => ({ default: m.MembreFichePage })))
+const RepriseCahierPage = lazy(() => import('@/pages/tontine/RepriseCahierPage').then(m => ({ default: m.RepriseCahierPage })))
 const ReglagesTontinePage = lazy(() => import('@/pages/tontine/ReglagesTontinePage').then(m => ({ default: m.ReglagesTontinePage })))
 const CreerTontinePage = lazy(() => import('@/pages/tontine/CreerTontinePage').then(m => ({ default: m.CreerTontinePage })))
 const ModifierTontinePage = lazy(() => import('@/pages/tontine/ModifierTontinePage').then(m => ({ default: m.ModifierTontinePage })))
@@ -239,6 +240,10 @@ const router = createBrowserRouter([
   {
     path: '/tontine/:id/reglages',
     element: <P><ReglagesTontinePage /></P>,
+  },
+  {
+    path: '/tontine/:id/reprise',
+    element: <P><RepriseCahierPage /></P>,
   },
   {
     path: '/tontine/:id/priorites',

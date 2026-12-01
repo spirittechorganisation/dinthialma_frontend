@@ -8,6 +8,7 @@
 import type { Tontine, RythmeUnite } from './tontine'
 import type { Cotisation } from './cotisation'
 import type { CotisationStatut, MembreStatut, TontineStatut } from './common'
+import type { TourARemettre } from './dashboard'
 
 // ─── B01 : mon rôle dans chaque tontine ──────────────────────────────────────
 export type MonRole = 'GESTIONNAIRE' | 'MEMBRE' | 'GESTIONNAIRE_ET_MEMBRE' | 'LECTURE'
@@ -58,7 +59,7 @@ export interface RetraitEnCours {
   demandeLe: string
 }
 
-/** Échéance d'un tour déjà remis que je n'ai pas payée : reste payable (B33) */
+/** Échéance passée d'un tour précédent (remis, ou resté ouvert en ouverture A_LA_DATE) que je n'ai pas payée : reste payable (B33) */
 export interface EcheanceARegulariser {
   cycleId: string
   numeroCycle: number
@@ -90,6 +91,10 @@ export interface CotisantTontineSummary {
   soldeLe?: string | null
   /** B42 lot 2 : ma demande de retrait en cours ; absente sinon */
   retraitEnCours?: RetraitEnCours | null
+  /** B41 : mon solde de départ repris du cahier, déjà inclus dans totalCotiseValide ; absent sans reprise */
+  soldeReprise?: number | null
+  /** B41 : début du cahier (AAAA-MM-JJ) */
+  dateDebutReelle?: string | null
   toursPayes: number
   toursTotal: number
   /** Total des jackpots reçus dans cette tontine (déduit de /me/jackpots) */
@@ -130,6 +135,8 @@ export interface GestionTontineSummary {
   montantTotalValide: number
   /** ROTATIVE à ordre MANUEL avec un tour terminé sans gagnant */
   gagnantsADesigner: boolean
+  /** Tours précédents non remis (B33 lot 3) ; vide sinon */
+  toursARemettre: TourARemettre[]
   cycleEnCours: {
     cycleId: string
     numeroCycle: number
@@ -175,6 +182,8 @@ export type ActiviteType =
   | 'JACKPOT_RECU'
   /** Part nette reçue à la clôture d'une tontine événementielle (sens GAIN) */
   | 'DISTRIBUTION_RECUE'
+  /** Solde de départ repris du cahier (B41), daté du début du cahier */
+  | 'REPRISE'
 
 export interface ActiviteItem {
   id: string

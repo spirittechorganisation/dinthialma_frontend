@@ -1,16 +1,17 @@
 /**
  * T8 — Réglages / Infos de la tontine (gabarit « Paramètres »).
  * Gestionnaire : règles, limite de paiement et rappels (modifiables en cours), option de remise du jackpot,
+ * ouverture des tours et remise automatique (FR33, modifiables dans les deux sens tant que la tontine n'est pas terminée),
  * commissions (ajouter / modifier / supprimer), partager le QR d'invitation,
  * actions sensibles (suspendre / relancer, supprimer le brouillon).
  * Membre / lecture : règles, gestionnaire à contacter, commissions en consultation.
  */
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { clsx } from 'clsx'
 import { RegleRetrait } from '@/components/epargne/RegleRetrait'
-import { Phone, Plus, Pencil, Trash2, RotateCw, CheckCircle2, Circle, AlertTriangle, Star } from 'lucide-react'
+import { Phone, Plus, Pencil, Trash2, RotateCw, CheckCircle2, Circle, AlertTriangle, Star, BookOpen, ChevronRight } from 'lucide-react'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { Modal } from '@/components/ui/Modal'
 import { QrCard } from '@/components/home/QrCard'
@@ -22,18 +23,22 @@ import {
 } from '@/hooks/useTontines'
 import { usePriorites, useAccepterPriorite, useRefuserPriorite } from '@/hooks/usePriorites'
 import { EcheancePicker } from '@/components/tontine/EcheancePicker'
+import { ChoixOuvertureTours, InterrupteurRemiseAuto } from '@/components/tontine/ReglagesTours'
 import { Stepper } from '@/components/ui/Stepper'
 import { useOnline } from '@/hooks/useOnline'
 import { formatDateCourte } from '@/lib/format'
 import { formatPhoneLocal, toLocalPhone } from '@/lib/phone'
+import { jourMoisAnnee } from '@/lib/periodes'
 import {
   libelleMontant, rythmeDe, rythmePhraseDe, echeancePhrase, dureeTour, capital,
-  HEURE_ECHEANCE_DEFAUT, DECLENCHEMENTS, MODES_REMISE,
+  HEURE_ECHEANCE_DEFAUT, DECLENCHEMENTS, MODES_REMISE, modeRemiseLabel,
 } from '@/lib/tontineLabels'
 import { useInvitationTontine, useRegenererInvitation, useRevoquerInvitation } from '@/hooks/useQr'
 import { messageErreur } from '@/lib/apiError'
 import { ModeCycle, TontineStatut } from '@/types/common'
-import { TontineType, type Commission, type Tontine, type RappelsEcheance, type ModeRemise, type ClotureEnSuspensResponse } from '@/types/tontine'
+import {
+  TontineType, type Commission, type Tontine, type RappelsEcheance, type ModeRemise, type ClotureEnSuspensResponse, type OuvertureTours,
+} from '@/types/tontine'
 import { TYPES_COMMISSION, valeurCommission } from '@/lib/commissions'
 import type { PrioriteJackpot } from '@/types/priorite'
 import { isAxiosError } from 'axios'
@@ -249,6 +254,9 @@ export function ReglagesTontinePage() {
           </Section>
         )}
 
+        {/* FR33 : ouverture des tours (les deux types) et remise automatique (rotative) */}
+        {gerant && !terminee && <SectionTours tontine={t} modeRemise={modeRemise} online={online} />}
+
         {!gerant && (
           <Section titre="Gestionnaire">
             <div className="flex items-center gap-3 px-4 py-3">
@@ -335,6 +343,9 @@ export function ReglagesTontinePage() {
             </div>
           </section>
         )}
+
+        {/* FR34 : reprise d'une épargne commencée sur un cahier (B41), dès le brouillon ; jamais en rotative */}
+        {gerant && isEvent && (!terminee || !!t.dateDebutReelle) && <LienReprise tontine={t} />}
 
         {/* FR29 : retraits anticipés d'une épargne (B42) */}
         {gerant && isEvent && !terminee && <RegleRetrait tontineId={id} regle={t.regleRetrait} online={online} />}
@@ -641,6 +652,57 @@ function SectionPriorites({ tontineId, online }: { tontineId: string; online: bo
         )}
       </Modal>
     </>
+  )
+}
+
+/** FR34 — Accès à l'écran « Reprise du cahier » (saisie, ou relecture une fois figée) */
+function LienReprise({ tontine: t }: { tontine: Tontine }) {
+  const detail = t.dateDebutReelle
+    ? `Commencée sur cahier le ${jourMoisAnnee(t.dateDebutReelle)}${t.repriseFigee ? ' · figée' : ''}`
+    : 'Votre épargne a commencé sur un cahier ? Reportez le solde de chacun.'
+  return (
+    <Link to={`/tontine/${t.id}/reprise`} className="bg-white rounded-3xl shadow-sm p-4 flex items-center gap-3 hover:bg-neutral-50">
+      <span className="w-10 h-10 rounded-full bg-amber-50 text-amber-800 flex items-center justify-center flex-shrink-0"><BookOpen size={18} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-neutral-900">Reprise du cahier</span>
+        <span className="block text-sm text-neutral-500">{detail}</span>
+      </span>
+      <ChevronRight size={18} className="text-neutral-400 flex-shrink-0" />
+    </Link>
+  )
+}
+
+/** FR33 — Ouverture des tours et remise automatique (PATCH /reglages, effet sur les prochains tours) */
+function SectionTours({ tontine: t, modeRemise, online }: { tontine: Tontine; modeRemise: ModeRemise; online: boolean }) {
+  const { mutate, isPending, variables } = useModifierReglages()
+  const isEvent = t.tontineType === TontineType.EVENEMENTIELLE
+  // Affiche tout de suite le choix envoyé, le temps que la tontine soit relue ; sans valeur : fonctionnement historique
+  const ouverture: OuvertureTours = (isPending && variables?.ouvertureTours) || t.ouvertureTours || 'A_LA_REMISE'
+  const remiseAuto = isPending && variables?.remiseAutomatique != null ? variables.remiseAutomatique : !!t.remiseAutomatique
+  const echec = (e: unknown) => toast.error(messageErreur(e, "L'enregistrement a échoué. Réessayez."))
+
+  return (
+    <Section titre={isEvent ? 'Ouverture des périodes' : 'Ouverture et remise des tours'}>
+      <div className="px-4 divide-y divide-neutral-100">
+        <ChoixOuvertureTours
+          value={ouverture}
+          isEvent={isEvent}
+          disabled={!online || isPending}
+          onChange={(v) => mutate({ id: t.id, ouvertureTours: v }, { onSuccess: () => toast.success('Ouverture des tours enregistrée'), onError: echec })}
+        />
+        {!isEvent && (
+          <InterrupteurRemiseAuto
+            value={remiseAuto}
+            disabled={!online || isPending}
+            detail={remiseAuto ? `Option utilisée : ${modeRemiseLabel(modeRemise)}.` : 'Sinon, vous appuyez sur « Remettre » vous-même.'}
+            onChange={(v) => mutate(
+              { id: t.id, remiseAutomatique: v },
+              { onSuccess: () => toast.success(v ? 'Remise automatique activée' : 'Remise automatique désactivée'), onError: echec },
+            )}
+          />
+        )}
+      </div>
+    </Section>
   )
 }
 

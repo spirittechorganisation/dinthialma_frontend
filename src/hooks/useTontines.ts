@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { tontineService } from '@/services/tontineService'
 import {
   CreateTontineRequest, UpdateTontineRequest, CreateCommissionRequest, UpdateCommissionRequest,
-  ModifierEcheanceRequest, ModeRemise, SimulationParams,
+  ModifierEcheanceRequest, ModifierReglagesRequest, SimulationParams,
 } from '@/types/tontine'
 
 // ─── Tontines ─────────────────────────────────────────────────────────────────
@@ -122,8 +122,8 @@ export function useModifierEcheance() {
 export function useModifierReglages() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, modeRemise }: { id: string; modeRemise: ModeRemise }) =>
-      tontineService.modifierReglages(id, { modeRemise }),
+    mutationFn: ({ id, ...request }: { id: string } & ModifierReglagesRequest) =>
+      tontineService.modifierReglages(id, request),
     onSuccess: (_, { id }) => invaliderTontine(queryClient, id),
   })
 }
