@@ -1,6 +1,7 @@
 /**
  * T8 — Réglages / Infos de la tontine (gabarit « Paramètres »).
  * Gestionnaire : règles, limite de paiement et rappels (modifiables en cours), option de remise du jackpot,
+ * ouverture des tours et remise automatique (FR33, modifiables dans les deux sens tant que la tontine n'est pas terminée),
  * commissions (ajouter / modifier / supprimer), partager le QR d'invitation,
  * actions sensibles (suspendre / relancer, supprimer le brouillon).
  * Membre / lecture : règles, gestionnaire à contacter, commissions en consultation.
@@ -22,6 +23,7 @@ import {
 } from '@/hooks/useTontines'
 import { usePriorites, useAccepterPriorite, useRefuserPriorite } from '@/hooks/usePriorites'
 import { EcheancePicker } from '@/components/tontine/EcheancePicker'
+import { ChoixOuvertureTours, InterrupteurRemiseAuto } from '@/components/tontine/ReglagesTours'
 import { Stepper } from '@/components/ui/Stepper'
 import { useOnline } from '@/hooks/useOnline'
 import { formatDateCourte } from '@/lib/format'
@@ -29,12 +31,14 @@ import { formatPhoneLocal, toLocalPhone } from '@/lib/phone'
 import { jourMoisAnnee } from '@/lib/periodes'
 import {
   libelleMontant, rythmeDe, rythmePhraseDe, echeancePhrase, dureeTour, capital,
-  HEURE_ECHEANCE_DEFAUT, DECLENCHEMENTS, MODES_REMISE,
+  HEURE_ECHEANCE_DEFAUT, DECLENCHEMENTS, MODES_REMISE, modeRemiseLabel,
 } from '@/lib/tontineLabels'
 import { useInvitationTontine, useRegenererInvitation, useRevoquerInvitation } from '@/hooks/useQr'
 import { messageErreur } from '@/lib/apiError'
 import { ModeCycle, TontineStatut } from '@/types/common'
-import { TontineType, type Commission, type Tontine, type RappelsEcheance, type ModeRemise, type ClotureEnSuspensResponse } from '@/types/tontine'
+import {
+  TontineType, type Commission, type Tontine, type RappelsEcheance, type ModeRemise, type ClotureEnSuspensResponse, type OuvertureTours,
+} from '@/types/tontine'
 import { TYPES_COMMISSION, valeurCommission } from '@/lib/commissions'
 import type { PrioriteJackpot } from '@/types/priorite'
 import { isAxiosError } from 'axios'
@@ -249,6 +253,9 @@ export function ReglagesTontinePage() {
             <p className="px-4 pb-4 pt-1 text-xs text-neutral-500">Vous pourrez choisir autrement à chaque remise.</p>
           </Section>
         )}
+
+        {/* FR33 : ouverture des tours (les deux types) et remise automatique (rotative) */}
+        {gerant && !terminee && <SectionTours tontine={t} modeRemise={modeRemise} online={online} />}
 
         {!gerant && (
           <Section titre="Gestionnaire">
@@ -662,6 +669,40 @@ function LienReprise({ tontine: t }: { tontine: Tontine }) {
       </span>
       <ChevronRight size={18} className="text-neutral-400 flex-shrink-0" />
     </Link>
+  )
+}
+
+/** FR33 — Ouverture des tours et remise automatique (PATCH /reglages, effet sur les prochains tours) */
+function SectionTours({ tontine: t, modeRemise, online }: { tontine: Tontine; modeRemise: ModeRemise; online: boolean }) {
+  const { mutate, isPending, variables } = useModifierReglages()
+  const isEvent = t.tontineType === TontineType.EVENEMENTIELLE
+  // Affiche tout de suite le choix envoyé, le temps que la tontine soit relue ; sans valeur : fonctionnement historique
+  const ouverture: OuvertureTours = (isPending && variables?.ouvertureTours) || t.ouvertureTours || 'A_LA_REMISE'
+  const remiseAuto = isPending && variables?.remiseAutomatique != null ? variables.remiseAutomatique : !!t.remiseAutomatique
+  const echec = (e: unknown) => toast.error(messageErreur(e, "L'enregistrement a échoué. Réessayez."))
+
+  return (
+    <Section titre={isEvent ? 'Ouverture des périodes' : 'Ouverture et remise des tours'}>
+      <div className="px-4 divide-y divide-neutral-100">
+        <ChoixOuvertureTours
+          value={ouverture}
+          isEvent={isEvent}
+          disabled={!online || isPending}
+          onChange={(v) => mutate({ id: t.id, ouvertureTours: v }, { onSuccess: () => toast.success('Ouverture des tours enregistrée'), onError: echec })}
+        />
+        {!isEvent && (
+          <InterrupteurRemiseAuto
+            value={remiseAuto}
+            disabled={!online || isPending}
+            detail={remiseAuto ? `Option utilisée : ${modeRemiseLabel(modeRemise)}.` : 'Sinon, vous appuyez sur « Remettre » vous-même.'}
+            onChange={(v) => mutate(
+              { id: t.id, remiseAutomatique: v },
+              { onSuccess: () => toast.success(v ? 'Remise automatique activée' : 'Remise automatique désactivée'), onError: echec },
+            )}
+          />
+        )}
+      </div>
+    </Section>
   )
 }
 

@@ -8,8 +8,8 @@
  * (terminé, ordre « choisi par le gestionnaire », sans gagnant) ; « Encaisser » par retardataire, même après la remise.
  * Membre : ses paiements du tour, résultat.
  */
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { clsx } from 'clsx'
 import { Trophy, Clock, CheckCircle2, AlertTriangle, XCircle, Shuffle, RotateCw, PartyPopper, Circle, Check } from 'lucide-react'
@@ -91,6 +91,17 @@ export function TourPage() {
   )
   const sansGagnant = cycle?.statut === CycleStatut.TERMINE && !(cycle.gagnants?.length)
   const peutDesigner = gerant && !isEvent && sansGagnant && t?.ordreBeneficiaire === 'MANUEL'
+
+  // FR33 : ?remise=1 (« Tours à remettre », REMISE_AUTO_IMPOSSIBLE) ouvre l'aperçu de remise une seule fois,
+  // pour le gestionnaire d'une rotative dont le tour est encore en cours
+  const [params] = useSearchParams()
+  const remiseDemandee = params.get('remise') === '1'
+  const remiseDejaOuverte = useRef(false)
+  useEffect(() => {
+    if (!remiseDemandee || remiseDejaOuverte.current || !t || !cycle) return
+    remiseDejaOuverte.current = true
+    if (gerant && !isEvent && cycle.statut === CycleStatut.EN_COURS) setRemiseOpen(true)
+  }, [remiseDemandee, t, cycle, gerant, isEvent])
 
   // Mes paiements du tour, dans l'ordre des cotisations
   const mesPaiements = [...(mesCot.data?.content ?? [])]

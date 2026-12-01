@@ -8,6 +8,7 @@
 import type { Tontine, RythmeUnite } from './tontine'
 import type { Cotisation } from './cotisation'
 import type { CotisationStatut, MembreStatut, TontineStatut } from './common'
+import type { TourARemettre } from './dashboard'
 
 // ─── B01 : mon rôle dans chaque tontine ──────────────────────────────────────
 export type MonRole = 'GESTIONNAIRE' | 'MEMBRE' | 'GESTIONNAIRE_ET_MEMBRE' | 'LECTURE'
@@ -49,7 +50,7 @@ export interface CotisationDue {
   motifDernierRefus: string | null
 }
 
-/** Échéance d'un tour déjà remis que je n'ai pas payée : reste payable (B33) */
+/** Échéance passée d'un tour précédent (remis, ou resté ouvert en ouverture A_LA_DATE) que je n'ai pas payée : reste payable (B33) */
 export interface EcheanceARegulariser {
   cycleId: string
   numeroCycle: number
@@ -121,6 +122,8 @@ export interface GestionTontineSummary {
   montantTotalValide: number
   /** ROTATIVE à ordre MANUEL avec un tour terminé sans gagnant */
   gagnantsADesigner: boolean
+  /** Tours précédents non remis (B33 lot 3) ; vide sinon */
+  toursARemettre: TourARemettre[]
   cycleEnCours: {
     cycleId: string
     numeroCycle: number

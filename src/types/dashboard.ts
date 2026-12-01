@@ -82,6 +82,16 @@ export interface TontineStats {
   nombreMembresCotise: number | null
   /** ROTATIVE à ordre MANUEL avec un tour terminé sans gagnant */
   gagnantsADesigner?: boolean
+  /** Tours précédents encore ouverts, pas encore remis (ouverture A_LA_DATE, B33 lot 3), par numéro croissant */
+  toursARemettre?: TourARemettre[]
+}
+
+/** Tour précédent resté ouvert après sa date de fin (B33 lot 3) */
+export interface TourARemettre {
+  cycleId: string
+  numeroCycle: number
+  /** AAAA-MM-JJ */
+  dateFin: string
 }
 
 export interface CycleEnCoursInfo {

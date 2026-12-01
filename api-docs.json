@@ -57,6 +57,11 @@
       "description": "Gestion du profil de l'utilisateur connecté : lecture, modification et changement de numéro (OTP 2 étapes)"
     },
     {
+
+      "name": "Reprise d'une tontine commencée",
+      "description": "Le gestionnaire reporte le solde de départ de chaque membre, recopié du cahier (B41)"
+    },
+    {
       "name": "Invitations",
       "description": "Code d'invitation, aperçu public et demandes d'adhésion"
     },
@@ -130,6 +135,301 @@
     }
   ],
   "paths": {
+    "/v1/tontines/{tontineId}/retraits/{retraitId}/remettre": {
+      "put": {
+        "tags": [
+          "Retraits d'épargne"
+        ],
+        "summary": "Remettre une demande de retrait",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. `DEMANDE` ou `ACCEPTE` → `REMIS`, avec `methodePaiement` (+ référence, `dateRemise` facultatives). Mêmes contrôles que la saisie directe au moment de la remise : solde revérifié, un `TOTAL` porte sur tout le solde à cette date et rend le membre soldé ; reprise d'un cahier figée. Membre prévenu (`RETRAIT_REMIS`).",
+        "operationId": "remettre",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "retraitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Remettre"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/tontines/{tontineId}/retraits/{retraitId}/refuser": {
+      "put": {
+        "tags": [
+          "Retraits d'épargne"
+        ],
+        "summary": "Refuser une demande de retrait",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. `DEMANDE` ou `ACCEPTE` → `REFUSE`, `motif` obligatoire, transmis au membre (`RETRAIT_REFUSE`, in-app + WhatsApp).",
+        "operationId": "refuser",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "retraitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refuser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/tontines/{tontineId}/retraits/{retraitId}/accepter": {
+      "put": {
+        "tags": [
+          "Retraits d'épargne"
+        ],
+        "summary": "Accepter une demande de retrait",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. `DEMANDE` → `ACCEPTE` (facultatif : la demande peut être remise directement). Membre prévenu (`RETRAIT_ACCEPTE`, in-app + WhatsApp). Sinon `RETRAIT_NOT_PENDING`.",
+        "operationId": "accepter",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "retraitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/tontines/{tontineId}/reprise": {
+      "get": {
+        "tags": [
+          "Reprise d'une tontine commencée"
+        ],
+        "summary": "Consulter la reprise",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN (tous les soldes) ; membre de la tontine (son solde et le total). `statut` : AUCUNE, OUVERTE ou FIGEE.",
+        "operationId": "lire",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reprise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepriseResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ni gestionnaire ni membre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tontine introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Reprise d'une tontine commencée"
+        ],
+        "summary": "Enregistrer les soldes de départ",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. Événementielle non terminée (`REPRISE_NON_AUTORISEE` sinon), reprise pas encore figée (`REPRISE_FIGEE`).\n\n`dateDebutReelle` : début du cahier, avant la date de début de la tontine, sans limite (`REPRISE_DATE_INVALIDE`). `soldes` : un par membre, en francs entiers ; **remplace l'ensemble** (un membre absent perd son solde de départ). Chaque changement est audité ; aucune notification à la saisie.\n\nLes soldes sont des cotisations VALIDE d'origine REPRISE sur le tour de reprise (n° 0, TERMINE, sans échéance) : ils comptent dans le solde, les récapitulatifs et la distribution finale, sans rappel, ponctualité (`REPRISE`) ni retard.",
+        "operationId": "enregistrer",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepriseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Soldes enregistrés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepriseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`REPRISE_NON_AUTORISEE`, `REPRISE_FIGEE`, `REPRISE_DATE_INVALIDE`, membre en double ou montant non entier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pas le gestionnaire",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tontine ou membre introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/tontines/{tontineId}/priorites/{prioriteId}/refuser": {
       "put": {
         "tags": [
@@ -137,7 +437,7 @@
         ],
         "summary": "Refuser une demande de priorité",
         "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. EN_ATTENTE → REFUSEE, motif optionnel ; le membre est notifié (`PRIORITE_JACKPOT_REFUSEE`).",
-        "operationId": "refuser",
+        "operationId": "refuser_1",
         "parameters": [
           {
             "name": "tontineId",
@@ -193,7 +493,7 @@
         ],
         "summary": "Accepter une demande de priorité",
         "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. EN_ATTENTE → ACCEPTEE ; le membre et les autres membres actifs sont notifiés.",
-        "operationId": "accepter",
+        "operationId": "accepter_1",
         "parameters": [
           {
             "name": "tontineId",
@@ -240,7 +540,7 @@
         ],
         "summary": "Refuser une demande d'adhésion",
         "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. `motif` optionnel, notifié au demandeur (`ADHESION_REFUSEE`). Erreur : `DEMANDE_NOT_PENDING`.",
-        "operationId": "refuser_1",
+        "operationId": "refuser_2",
         "parameters": [
           {
             "name": "tontineId",
@@ -296,7 +596,7 @@
         ],
         "summary": "Accepter une demande d'adhésion",
         "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN.\n\nAjoute le demandeur comme membre, avec les mêmes règles que l'ajout manuel (`ordreJackpot` optionnel, `JACKPOT_POSITION_TAKEN`, notification `INVITATION_TONTINE`). Erreurs : `DEMANDE_NOT_PENDING`, `TONTINE_FULL`.",
-        "operationId": "accepter_1",
+        "operationId": "accepter_2",
         "parameters": [
           {
             "name": "tontineId",
@@ -1921,6 +2221,157 @@
         ]
       }
     },
+    "/v1/tontines/{tontineId}/retraits": {
+      "get": {
+        "tags": [
+          "Retraits d'épargne"
+        ],
+        "summary": "Lister les retraits",
+        "description": "🔒 Créateur de la tontine et SUPER_ADMIN : tous les retraits (filtre `membreId`) ; membre : les siens seulement (`membreId` ignoré). Filtre `statut` répétable. Tri par défaut : `dateRemise` décroissante.",
+        "operationId": "lister",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membreId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "statut",
+            "in": "query",
+            "description": "Statuts (répétable : `?statut=REMIS&statut=ANNULE`)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "DEMANDE (par le membre) → ACCEPTE (facultatif) → REMIS ; ou REFUSE (gestionnaire, motif) / ANNULE (demande retirée, ou retrait remis saisi par erreur). Une saisie directe du gestionnaire est créée REMIS",
+                "enum": [
+                  "DEMANDE",
+                  "ACCEPTE",
+                  "REMIS",
+                  "REFUSE",
+                  "ANNULE"
+                ]
+              }
+            }
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Retraits d'épargne"
+        ],
+        "summary": "Demander un retrait (membre)",
+        "description": "🔒 Membre de la tontine, pour lui-même (B42, lot 2). Mêmes règles que la saisie : événementielle ACTIVE ou SUSPENDUE avant la distribution finale, règle `LIBRE`, membre non soldé, `PARTIEL` ≤ solde (francs entiers), `TOTAL` = tout le solde. Créé **DEMANDE** ; une seule demande en cours par membre (`RETRAIT_DEJA_EN_COURS`). Gestionnaire prévenu (`RETRAIT_DEMANDE`, in-app + WhatsApp).",
+        "operationId": "demander",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Demander"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Demande créée (`soldeRestant` = solde actuel)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetraitEpargneResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`RETRAIT_NON_DISPONIBLE`, `RETRAIT_INTERDIT`, `MEMBRE_SOLDE`, `RETRAIT_SOLDE_INSUFFISANT` (`data.solde`), `INVALID_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pas membre de la tontine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`RETRAIT_DEJA_EN_COURS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/tontines/{tontineId}/retraits/admin": {
       "post": {
         "tags": [
@@ -1928,7 +2379,7 @@
         ],
         "summary": "Enregistrer un retrait remis à un membre",
         "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. Événementielle ACTIVE ou SUSPENDUE, avant la distribution finale, règle de retrait `LIBRE`. Le retrait est créé **REMIS** (argent déjà remis).\n\n`PARTIEL` : `montant` obligatoire, ≤ solde. `TOTAL` : tout le solde, le membre devient soldé (`soldeLe`) : plus de cotisation ni de rappel. Refusé tant que le membre a des cotisations EN_ATTENTE ou EN_RETARD : les valider ou les refuser d'abord.\n\n`dateRemise` (facultative, défaut maintenant) : date réelle, pour reporter les retraits notés dans le cahier ; jamais future, pas avant le début de la tontine. Membre notifié (`RETRAIT_REMIS`, in-app + WhatsApp), sauf si `dateRemise` date de plus de 24 h.",
-        "operationId": "enregistrer",
+        "operationId": "enregistrer_1",
         "parameters": [
           {
             "name": "tontineId",
@@ -1999,6 +2450,74 @@
         ]
       }
     },
+    "/v1/tontines/{tontineId}/reprise/figer": {
+      "post": {
+        "tags": [
+          "Reprise d'une tontine commencée"
+        ],
+        "summary": "Figer la reprise",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. Les soldes de départ ne sont plus modifiables ; chaque membre est prévenu de son solde (`SOLDE_DEPART`, in-app + WhatsApp) pour pouvoir le contester. Sans effet si déjà figée. La reprise est aussi figée automatiquement au premier retrait et à la distribution finale.",
+        "operationId": "figer",
+        "parameters": [
+          {
+            "name": "tontineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reprise figée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepriseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Aucune reprise (`REPRISE_NON_AUTORISEE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pas le gestionnaire",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tontine introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/tontines/{tontineId}/priorites": {
       "get": {
         "tags": [
@@ -2006,7 +2525,7 @@
         ],
         "summary": "Lister les priorités de la tontine",
         "description": "🔒 Membres de la tontine, créateur, SUPER_ADMIN. Le `motif` (raison du besoin) n'est visible que du gestionnaire et du membre concerné. Filtre `?statut=`.",
-        "operationId": "lister",
+        "operationId": "lister_1",
         "parameters": [
           {
             "name": "tontineId",
@@ -2067,7 +2586,7 @@
         ],
         "summary": "Demander la priorité sur le prochain jackpot",
         "description": "🔒 Membre ACTIF de la tontine, sans jackpot reçu. Tontine ROTATIVE ACTIVE ou SUSPENDUE. La demande part EN_ATTENTE et le gestionnaire est notifié (`PRIORITE_JACKPOT_DEMANDEE`).",
-        "operationId": "demander",
+        "operationId": "demander_1",
         "parameters": [
           {
             "name": "tontineId",
@@ -2630,7 +3149,7 @@
           "Cycles"
         ],
         "summary": "Ouvrir un cycle manuellement",
-        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN.\n\n**Mode MANUEL uniquement.** Crée et ouvre un nouveau cycle avec les dates spécifiées (`dateDebut`, `dateFin`).\n\nConditions : tontine ACTIVE, aucun autre cycle EN_COURS, dateDebut ≤ dateFin.\n\nLes membres ACTIFS reçoivent une notification `CYCLE_OUVERT`. Les gagnants ne sont pas choisis ici : ils sont désignés après la clôture via `PATCH /{cycleId}/beneficiaire` (ordre MANUEL).",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN.\n\n**Mode MANUEL uniquement.** Crée et ouvre un nouveau cycle avec les dates spécifiées (`dateDebut`, `dateFin`).\n\nConditions : tontine ACTIVE, dateDebut ≤ dateFin ; ouverture `A_LA_REMISE` : aucun autre cycle EN_COURS ; `A_LA_DATE` (B33) : les tours précédents peuvent rester ouverts, mais `dateDebut` doit suivre la fin du dernier tour EN_COURS (sinon `CYCLE_ALREADY_IN_PROGRESS`).\n\nLes membres ACTIFS reçoivent une notification `CYCLE_OUVERT`. Les gagnants ne sont pas choisis ici : ils sont désignés après la clôture via `PATCH /{cycleId}/beneficiaire` (ordre MANUEL).",
         "operationId": "openCycle",
         "parameters": [
           {
@@ -2667,7 +3186,7 @@
             }
           },
           "400": {
-            "description": "Mode pas MANUEL, tontine pas ACTIVE, ou cycle déjà EN_COURS",
+            "description": "Mode pas MANUEL, tontine pas ACTIVE, ou `CYCLE_ALREADY_IN_PROGRESS` (cycle déjà EN_COURS en A_LA_REMISE, période chevauchante en A_LA_DATE)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4792,7 +5311,7 @@
           "Tontines"
         ],
         "summary": "Modifier les réglages (y compris en cours)",
-        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. Tontine non terminée. Champ absent = inchangé ; chaque changement est audité.\n\n`modeRemise` (rotative uniquement, sinon 400) : option de remise du jackpot par défaut (B33), effective aux prochaines remises ; `CAISSE` → 400 `MODE_REMISE_INDISPONIBLE`.\n\n`regleRetrait` (événementielle uniquement, sinon 400 `RETRAIT_NON_DISPONIBLE`) : `INTERDIT` ou `LIBRE`, autorise les retraits anticipés (B42).",
+        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. Tontine non terminée. Champ absent = inchangé ; chaque changement est audité.\n\n`modeRemise` (rotative uniquement, sinon 400) : option de remise du jackpot par défaut (B33), effective aux prochaines remises ; `CAISSE` → 400 `MODE_REMISE_INDISPONIBLE`.\n\n`regleRetrait` (événementielle uniquement, sinon 400 `RETRAIT_NON_DISPONIBLE`) : `INTERDIT` ou `LIBRE`, autorise les retraits anticipés (B42).\n\n`ouvertureTours` (B33) : `A_LA_DATE` = chaque tour s'ouvre aussi à sa date de début, remis ou non le précédent (traitement toutes les 5 min ; événementielle : le sous-cycle précédent est clôturé, la distribution finale reste manuelle) ; `A_LA_REMISE` = le tour suivant s'ouvre à la remise du précédent (les tours déjà ouverts le restent).\n\n`remiseAutomatique` (rotative uniquement, sinon 400 `REMISE_AUTOMATIQUE_NON_DISPONIBLE`) : à l'échéance du tour, remise avec l'option par défaut ; impossible (ATTENDRE incomplet, commission insuffisante) → rien n'est remis, `REMISE_AUTO_IMPOSSIBLE` au gestionnaire une fois, nouvel essai à chaque passage.",
         "operationId": "modifierReglages",
         "parameters": [
           {
@@ -5038,81 +5557,6 @@
           },
           "401": {
             "description": "JWT manquant ou expiré",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
-    "/v1/tontines/{tontineId}/retraits": {
-      "get": {
-        "tags": [
-          "Retraits d'épargne"
-        ],
-        "summary": "Lister les retraits",
-        "description": "🔒 Créateur de la tontine et SUPER_ADMIN : tous les retraits (filtre `membreId`) ; membre : les siens seulement (`membreId` ignoré). Filtre `statut` répétable. Tri par défaut : `dateRemise` décroissante.",
-        "operationId": "lister_1",
-        "parameters": [
-          {
-            "name": "tontineId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "membreId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "statut",
-            "in": "query",
-            "description": "Statuts (répétable : `?statut=REMIS&statut=ANNULE`)",
-            "required": false,
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "description": "DEMANDE → ACCEPTE → REMIS, ou REFUSE / ANNULE. Au lot 1, seul REMIS (saisie du gestionnaire) et ANNULE (saisie erronée) sont utilisés",
-                "enum": [
-                  "DEMANDE",
-                  "ACCEPTE",
-                  "REMIS",
-                  "REFUSE",
-                  "ANNULE"
-                ]
-              }
-            }
-          },
-          {
-            "name": "pageable",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Pageable"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -6665,7 +7109,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "description": "COTISATION_DECLAREE (en attente), COTISATION_VALIDEE (déclarée par le membre puis validée), COTISATION_ENCAISSEE (saisie par le gestionnaire), COTISATION_EN_RETARD, COTISATION_REFUSEE, JACKPOT_RECU, DISTRIBUTION_RECUE",
+                "description": "COTISATION_DECLAREE (en attente), COTISATION_VALIDEE (déclarée par le membre puis validée), COTISATION_ENCAISSEE (saisie par le gestionnaire), COTISATION_EN_RETARD, COTISATION_REFUSEE, JACKPOT_RECU, DISTRIBUTION_RECUE, REPRISE (solde de départ repris du cahier, daté du début du cahier, B41)",
                 "enum": [
                   "COTISATION_DECLAREE",
                   "COTISATION_VALIDEE",
@@ -6673,7 +7117,8 @@
                   "COTISATION_EN_RETARD",
                   "COTISATION_REFUSEE",
                   "JACKPOT_RECU",
-                  "DISTRIBUTION_RECUE"
+                  "DISTRIBUTION_RECUE",
+                  "REPRISE"
                 ]
               }
             }
@@ -6791,7 +7236,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "description": "COTISATION_DECLAREE (en attente), COTISATION_VALIDEE (déclarée par le membre puis validée), COTISATION_ENCAISSEE (saisie par le gestionnaire), COTISATION_EN_RETARD, COTISATION_REFUSEE, JACKPOT_RECU, DISTRIBUTION_RECUE",
+                "description": "COTISATION_DECLAREE (en attente), COTISATION_VALIDEE (déclarée par le membre puis validée), COTISATION_ENCAISSEE (saisie par le gestionnaire), COTISATION_EN_RETARD, COTISATION_REFUSEE, JACKPOT_RECU, DISTRIBUTION_RECUE, REPRISE (solde de départ repris du cahier, daté du début du cahier, B41)",
                 "enum": [
                   "COTISATION_DECLAREE",
                   "COTISATION_VALIDEE",
@@ -6799,7 +7244,8 @@
                   "COTISATION_EN_RETARD",
                   "COTISATION_REFUSEE",
                   "JACKPOT_RECU",
-                  "DISTRIBUTION_RECUE"
+                  "DISTRIBUTION_RECUE",
+                  "REPRISE"
                 ]
               }
             }
@@ -7377,8 +7823,8 @@
         "tags": [
           "Retraits d'épargne"
         ],
-        "summary": "Annuler un retrait saisi par erreur",
-        "description": "🔒 Rôles : créateur de la tontine, SUPER_ADMIN. Corps `{motif}` obligatoire. Le retrait passe **ANNULE** ; un retrait total annulé rend le membre non soldé. Impossible après la distribution finale, ou sur un retrait partiel tant que le membre est soldé (`RETRAIT_NON_ANNULABLE`).",
+        "summary": "Annuler une demande, ou un retrait remis saisi par erreur",
+        "description": "🔒 Demande en cours (`DEMANDE`, `ACCEPTE`) : le membre lui-même ou le gestionnaire, `{motif}` facultatif. Retrait remis : créateur de la tontine, SUPER_ADMIN, `{motif}` obligatoire ; un retrait total annulé rend le membre non soldé ; impossible après la distribution finale, ou sur un retrait partiel tant que le membre est soldé (`RETRAIT_NON_ANNULABLE`). Le retrait passe **ANNULE**.",
         "operationId": "annuler",
         "parameters": [
           {
@@ -7639,18 +8085,39 @@
   },
   "components": {
     "schemas": {
-      "Refuser": {
+      "Remettre": {
         "type": "object",
-        "description": "Refus ou annulation d'une priorité",
+        "description": "Remise au membre d'une demande de retrait (B42, lot 2)",
         "properties": {
-          "motif": {
+          "methodePaiement": {
             "type": "string",
-            "description": "Motif communiqué au membre (optionnel)",
-            "example": "Tour déjà promis",
-            "maxLength": 500,
+            "description": "Moyen de remise (code list METHODE_PAIEMENT)",
+            "example": "WAVE",
+            "maxLength": 50,
             "minLength": 0
+          },
+          "referenceTransaction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Référence de la transaction (Wave, OM…)",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "dateRemise": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Date réelle de la remise (heure de Dakar), au plus maintenant ; défaut : maintenant",
+            "example": "2026-11-28T17:30:00"
           }
-        }
+        },
+        "required": [
+          "methodePaiement"
+        ]
       },
       "CustomResponse": {
         "type": "object",
@@ -7748,13 +8215,191 @@
               "MEMBRE_SOLDE",
               "RETRAIT_NON_ANNULABLE",
               "RETRAIT_NON_DISPONIBLE",
-              "RETRAIT_COTISATIONS_EN_ATTENTE"
+              "RETRAIT_COTISATIONS_EN_ATTENTE",
+              "REMISE_AUTOMATIQUE_NON_DISPONIBLE",
+              "REPRISE_NON_AUTORISEE",
+              "REPRISE_FIGEE",
+              "REPRISE_DATE_INVALIDE",
+              "TOUR_DE_REPRISE",
+              "RETRAIT_DEJA_EN_COURS",
+              "RETRAIT_NOT_PENDING",
+              "REGLE_RETRAIT_NON_MODIFIABLE"
             ]
           },
           "message": {
             "type": "string"
           },
           "data": {}
+        }
+      },
+      "Refuser": {
+        "type": "object",
+        "description": "Refus d'une demande de retrait (B42, lot 2)",
+        "properties": {
+          "motif": {
+            "type": "string",
+            "description": "Motif du refus, transmis au membre",
+            "example": "Caisse vide ce mois",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "motif"
+        ]
+      },
+      "RepriseRequest": {
+        "type": "object",
+        "description": "Reprise d'une tontine déjà commencée (B41) : date du cahier et solde de départ de chaque membre. Remplace l'ensemble des soldes tant que la reprise n'est pas figée : un membre absent de la liste perd son solde de départ.",
+        "properties": {
+          "dateDebutReelle": {
+            "type": "string",
+            "format": "date",
+            "description": "Date de début du cahier, antérieure à la date de début de la tontine (sans limite)",
+            "example": "2026-11-01"
+          },
+          "soldes": {
+            "type": "array",
+            "description": "Un solde par membre (au plus), liste vide permise",
+            "items": {
+              "$ref": "#/components/schemas/Solde"
+            },
+            "maxItems": 500,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "dateDebutReelle",
+          "soldes"
+        ]
+      },
+      "Solde": {
+        "type": "object",
+        "description": "Solde de départ d'un membre, recopié du cahier",
+        "properties": {
+          "membreId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID du membership (tontine_membres.id)"
+          },
+          "montant": {
+            "type": "number",
+            "description": "Total déjà versé selon le cahier, en francs entiers",
+            "example": 42000,
+            "exclusiveMinimum": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "Note libre (ex. « cahier p. 3 »)",
+            "example": "Cahier page 3",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "membreId",
+          "montant"
+        ]
+      },
+      "RepriseResponse": {
+        "type": "object",
+        "description": "Reprise d'une tontine déjà commencée (B41). Le gestionnaire voit tous les soldes ; un membre ne voit que le sien (et le total).",
+        "properties": {
+          "statut": {
+            "type": "string",
+            "description": "État de la reprise",
+            "enum": [
+              "AUCUNE",
+              "OUVERTE",
+              "FIGEE"
+            ]
+          },
+          "dateDebutReelle": {
+            "type": "string",
+            "format": "date",
+            "description": "Date de début du cahier ; null sans reprise",
+            "example": "2026-11-01"
+          },
+          "figeeLe": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date du gel ; null tant que la reprise est ouverte"
+          },
+          "cycleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tour de reprise (n° 0) qui porte les soldes ; null sans reprise"
+          },
+          "total": {
+            "type": "number",
+            "description": "Total des soldes de départ, en FCFA",
+            "example": 840000
+          },
+          "nombreMembres": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Nombre de membres ayant un solde de départ",
+            "example": 20
+          },
+          "soldes": {
+            "type": "array",
+            "description": "Soldes de départ visibles par l'appelant",
+            "items": {
+              "$ref": "#/components/schemas/SoldeDepart"
+            }
+          }
+        }
+      },
+      "SoldeDepart": {
+        "type": "object",
+        "description": "Solde de départ d'un membre",
+        "properties": {
+          "cotisationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID de la cotisation de reprise"
+          },
+          "membreId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID du membership"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Téléphone (sans +)"
+          },
+          "accountStatus": {
+            "type": "string",
+            "description": "Compte du membre (PRE_ENROLLED = sans application)",
+            "enum": [
+              "ACTIVE",
+              "PRE_ENROLLED"
+            ]
+          },
+          "statutMembre": {
+            "type": "string",
+            "description": "Statut du membre dans la tontine",
+            "enum": [
+              "ACTIF",
+              "SUSPENDU",
+              "SORTI"
+            ]
+          },
+          "montant": {
+            "type": "number",
+            "description": "Solde de départ, en FCFA",
+            "example": 42000
+          },
+          "note": {
+            "type": "string",
+            "description": "Note libre"
+          }
         }
       },
       "Accepter": {
@@ -8215,8 +8860,19 @@
             "enum": [
               "A_TEMPS",
               "EN_RETARD",
-              "NON_DECLAREE"
+              "NON_DECLAREE",
+              "REPRISE"
             ]
+          },
+          "origine": {
+            "type": "string",
+            "description": "Origine : DECLARATION (membre), SAISIE (gestionnaire) ou REPRISE (solde de départ du cahier, tour n° 0, B41)",
+            "enum": [
+              "DECLARATION",
+              "SAISIE",
+              "REPRISE"
+            ],
+            "example": "DECLARATION"
           },
           "updatedAt": {
             "type": "string",
@@ -8674,6 +9330,31 @@
               "LIBRE"
             ],
             "example": "LIBRE"
+          },
+          "ouvertureTours": {
+            "type": "string",
+            "description": "Ouverture des tours (B33) : A_LA_DATE (nouvelles tontines) ou A_LA_REMISE (tontines antérieures)",
+            "enum": [
+              "A_LA_REMISE",
+              "A_LA_DATE"
+            ],
+            "example": "A_LA_DATE"
+          },
+          "remiseAutomatique": {
+            "type": "boolean",
+            "description": "Remise automatique du jackpot à l'échéance du tour (B33, rotative)",
+            "example": false
+          },
+          "dateDebutReelle": {
+            "type": "string",
+            "format": "date",
+            "description": "Date de début du cahier quand la tontine a commencé avant l'application (B41) ; null sinon",
+            "example": "2026-11-01"
+          },
+          "repriseFigee": {
+            "type": "boolean",
+            "description": "Reprise figée : soldes de départ plus modifiables (B41)",
+            "example": false
           },
           "ordreBeneficiaire": {
             "type": "string",
@@ -9311,6 +9992,29 @@
             ],
             "example": "DISPONIBLE"
           },
+          "ouvertureTours": {
+            "type": "string",
+            "description": "Ouverture des tours (B33) : A_LA_DATE (défaut) = chaque tour s'ouvre à sa date, remis ou non ; A_LA_REMISE = le tour suivant s'ouvre à la remise du précédent. Modifiable à tout moment (PATCH /reglages)",
+            "enum": [
+              "A_LA_REMISE",
+              "A_LA_DATE"
+            ],
+            "example": "A_LA_DATE"
+          },
+          "regleRetrait": {
+            "type": "string",
+            "description": "Retrait anticipé (EVENEMENTIELLE, B42/B54) : LIBRE (défaut, l'argent peut être rendu avant la fin) ou INTERDIT (rendu à la distribution finale seulement). Convenue avec les participants : modifiable en BROUILLON seulement. Ignorée pour une rotative (INTERDIT)",
+            "enum": [
+              "INTERDIT",
+              "LIBRE"
+            ],
+            "example": "LIBRE"
+          },
+          "remiseAutomatique": {
+            "type": "boolean",
+            "description": "Remise automatique du jackpot à l'échéance du tour (B33, ROTATIVE), avec l'option de remise par défaut ; défaut false (le gestionnaire remet lui-même). Modifiable à tout moment (PATCH /reglages)",
+            "example": false
+          },
           "ordreBeneficiaire": {
             "type": "string",
             "description": "Désignation des gagnants (ROTATIVE, obligatoire) : ROTATION (ordre des membres, automatique à la clôture), ALEATOIRE (tirage automatique à la clôture), MANUEL (choisis par le gestionnaire après la clôture), HYBRIDE (à chaque tour, le gestionnaire choisit après la clôture : tirage au sort ou choix manuel). Autre valeur → 400 INVALID_PARAMETER.",
@@ -9390,6 +10094,170 @@
           "tontineType"
         ]
       },
+      "Demander": {
+        "type": "object",
+        "description": "Demande de retrait par le membre lui-même (B42, lot 2)",
+        "properties": {
+          "nature": {
+            "type": "string",
+            "description": "PARTIEL (montant obligatoire) ou TOTAL (tout le solde)",
+            "enum": [
+              "PARTIEL",
+              "TOTAL"
+            ]
+          },
+          "montant": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Montant demandé en francs entiers (PARTIEL) ; ignoré pour un retrait TOTAL",
+            "example": 10000,
+            "exclusiveMinimum": 0
+          },
+          "motif": {
+            "type": "string",
+            "description": "Motif (optionnel), visible du gestionnaire",
+            "example": "Frais médicaux",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "nature"
+        ]
+      },
+      "RetraitEpargneResponse": {
+        "type": "object",
+        "description": "Retrait anticipé d'épargne (B42)",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tontineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membreId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID du membership (tontine_membres.id)"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "nature": {
+            "type": "string",
+            "description": "PARTIEL = une partie du solde, le membre continue de cotiser ; TOTAL = tout le solde, le membre devient « soldé » (plus de cotisation ni de rappel)",
+            "enum": [
+              "PARTIEL",
+              "TOTAL"
+            ]
+          },
+          "montant": {
+            "type": "number",
+            "description": "Montant remis (FCFA)",
+            "example": 10000
+          },
+          "frais": {
+            "type": "number",
+            "description": "Frais retenus (FCFA, 0 au lot 1)",
+            "example": 0
+          },
+          "statut": {
+            "type": "string",
+            "description": "DEMANDE (par le membre) → ACCEPTE (facultatif) → REMIS ; ou REFUSE (gestionnaire, motif) / ANNULE (demande retirée, ou retrait remis saisi par erreur). Une saisie directe du gestionnaire est créée REMIS",
+            "enum": [
+              "DEMANDE",
+              "ACCEPTE",
+              "REMIS",
+              "REFUSE",
+              "ANNULE"
+            ]
+          },
+          "origine": {
+            "type": "string",
+            "description": "MEMBRE = demandé par le membre (lot 2) ; GESTIONNAIRE = saisi par le gestionnaire, argent déjà remis",
+            "enum": [
+              "MEMBRE",
+              "GESTIONNAIRE"
+            ]
+          },
+          "methodePaiement": {
+            "type": "string",
+            "example": "CASH"
+          },
+          "referenceTransaction": {
+            "type": "string"
+          },
+          "motif": {
+            "type": "string"
+          },
+          "dateRemise": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date réelle de la remise (heure de Dakar)"
+          },
+          "motifAnnulation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motif de l'annulation, si annulé"
+          },
+          "dateAnnulation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Date de l'annulation, si annulé"
+          },
+          "dateAcceptation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Acceptation de la demande par le gestionnaire (B42, lot 2)"
+          },
+          "motifRefus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motif du refus de la demande (B42, lot 2)"
+          },
+          "dateRefus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Date du refus de la demande (B42, lot 2)"
+          },
+          "soldeRestant": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Solde du membre après l'opération (création ou annulation) ; absent dans les listes",
+            "example": 36000
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Saisir": {
         "type": "object",
         "description": "Retrait déjà remis au membre, saisi par le gestionnaire (B42, lot 1)",
@@ -9454,127 +10322,6 @@
           "methodePaiement",
           "nature"
         ]
-      },
-      "RetraitEpargneResponse": {
-        "type": "object",
-        "description": "Retrait anticipé d'épargne (B42)",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tontineId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "membreId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "UUID du membership (tontine_membres.id)"
-          },
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "firstName": {
-            "type": "string"
-          },
-          "lastName": {
-            "type": "string"
-          },
-          "nature": {
-            "type": "string",
-            "description": "PARTIEL = une partie du solde, le membre continue de cotiser ; TOTAL = tout le solde, le membre devient « soldé » (plus de cotisation ni de rappel)",
-            "enum": [
-              "PARTIEL",
-              "TOTAL"
-            ]
-          },
-          "montant": {
-            "type": "number",
-            "description": "Montant remis (FCFA)",
-            "example": 10000
-          },
-          "frais": {
-            "type": "number",
-            "description": "Frais retenus (FCFA, 0 au lot 1)",
-            "example": 0
-          },
-          "statut": {
-            "type": "string",
-            "description": "DEMANDE → ACCEPTE → REMIS, ou REFUSE / ANNULE. Au lot 1, seul REMIS (saisie du gestionnaire) et ANNULE (saisie erronée) sont utilisés",
-            "enum": [
-              "DEMANDE",
-              "ACCEPTE",
-              "REMIS",
-              "REFUSE",
-              "ANNULE"
-            ]
-          },
-          "origine": {
-            "type": "string",
-            "description": "MEMBRE = demandé par le membre (lot 2) ; GESTIONNAIRE = saisi par le gestionnaire, argent déjà remis",
-            "enum": [
-              "MEMBRE",
-              "GESTIONNAIRE"
-            ]
-          },
-          "methodePaiement": {
-            "type": "string",
-            "example": "CASH"
-          },
-          "referenceTransaction": {
-            "type": "string"
-          },
-          "motif": {
-            "type": "string"
-          },
-          "dateRemise": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Date réelle de la remise (heure de Dakar)"
-          },
-          "motifAnnulation": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Motif de l'annulation, si annulé"
-          },
-          "dateAnnulation": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Date de l'annulation, si annulé"
-          },
-          "soldeRestant": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "description": "Solde du membre après l'opération (création ou annulation) ; absent dans les listes",
-            "example": 36000
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "Demander": {
-        "type": "object",
-        "description": "Demande du membre : recevoir le prochain jackpot en priorité",
-        "properties": {
-          "motif": {
-            "type": "string",
-            "description": "Raison du besoin, lue par le gestionnaire (optionnel)",
-            "example": "Frais d'hospitalisation de ma mère",
-            "maxLength": 500,
-            "minLength": 0
-          }
-        }
       },
       "PrioriteJackpotResponse": {
         "type": "object",
@@ -9850,7 +10597,7 @@
       },
       "OpenCycleRequest": {
         "type": "object",
-        "description": "Corps de la requête d'ouverture manuelle d'un cycle. Disponible uniquement si la tontine est en mode MANUEL. Un seul cycle EN_COURS est autorisé à la fois. Les gagnants sont désignés après clôture via PATCH /{cycleId}/gagnants.",
+        "description": "Corps de la requête d'ouverture manuelle d'un cycle. Disponible uniquement si la tontine est en mode MANUEL. Ouverture A_LA_REMISE : un seul cycle EN_COURS à la fois ; A_LA_DATE (B33) : plusieurs, sans chevauchement de période. Les gagnants sont désignés après clôture via PATCH /{cycleId}/gagnants.",
         "properties": {
           "dateDebut": {
             "type": "string",
@@ -10189,7 +10936,15 @@
               "MEMBRE_SOLDE",
               "RETRAIT_NON_ANNULABLE",
               "RETRAIT_NON_DISPONIBLE",
-              "RETRAIT_COTISATIONS_EN_ATTENTE"
+              "RETRAIT_COTISATIONS_EN_ATTENTE",
+              "REMISE_AUTOMATIQUE_NON_DISPONIBLE",
+              "REPRISE_NON_AUTORISEE",
+              "REPRISE_FIGEE",
+              "REPRISE_DATE_INVALIDE",
+              "TOUR_DE_REPRISE",
+              "RETRAIT_DEJA_EN_COURS",
+              "RETRAIT_NOT_PENDING",
+              "REGLE_RETRAIT_NON_MODIFIABLE"
             ]
           },
           "message": {
@@ -10922,12 +11677,32 @@
               "string",
               "null"
             ],
-            "description": "Règle de retrait anticipé (B42, événementielle uniquement) : INTERDIT ou LIBRE. Une rotative → 400 RETRAIT_NON_DISPONIBLE.",
+            "description": "Règle de retrait anticipé (B42, événementielle uniquement) : INTERDIT ou LIBRE, en BROUILLON seulement (B54, sinon 400 REGLE_RETRAIT_NON_MODIFIABLE). Une rotative → 400 RETRAIT_NON_DISPONIBLE.",
             "enum": [
               "INTERDIT",
               "LIBRE"
             ],
             "example": "LIBRE"
+          },
+          "ouvertureTours": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ouverture des tours (rotative et événementielle) : A_LA_DATE ou A_LA_REMISE. Passage à A_LA_DATE : les tours dont la date est atteinte s'ouvrent au passage suivant (5 min au plus) ; retour à A_LA_REMISE : les tours déjà ouverts le restent.",
+            "enum": [
+              "A_LA_REMISE",
+              "A_LA_DATE"
+            ],
+            "example": "A_LA_DATE"
+          },
+          "remiseAutomatique": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Remise automatique du jackpot à l'échéance du tour (rotative seulement, sinon 400 REMISE_AUTOMATIQUE_NON_DISPONIBLE), avec l'option de remise par défaut.",
+            "example": true
           }
         }
       },
@@ -11442,7 +12217,8 @@
             "enum": [
               "A_TEMPS",
               "EN_RETARD",
-              "NON_DECLAREE"
+              "NON_DECLAREE",
+              "REPRISE"
             ]
           }
         }
@@ -12059,7 +12835,12 @@
               "COMPLEMENT_A_REMETTRE",
               "TONTINE_PRETE_A_CLOTURER",
               "TONTINE_CLOTUREE",
-              "RETRAIT_REMIS"
+              "RETRAIT_REMIS",
+              "REMISE_AUTO_IMPOSSIBLE",
+              "SOLDE_DEPART",
+              "RETRAIT_DEMANDE",
+              "RETRAIT_ACCEPTE",
+              "RETRAIT_REFUSE"
             ]
           },
           "title": {
@@ -12381,6 +13162,46 @@
           }
         }
       },
+      "RetraitEnCours": {
+        "type": "object",
+        "description": "Demande de retrait en cours du membre (B42, lot 2)",
+        "properties": {
+          "retraitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID du retrait (pour l'annuler : DELETE …/retraits/{retraitId})"
+          },
+          "statut": {
+            "type": "string",
+            "description": "DEMANDE (à traiter) ou ACCEPTE (remise à venir)",
+            "enum": [
+              "DEMANDE",
+              "ACCEPTE",
+              "REMIS",
+              "REFUSE",
+              "ANNULE"
+            ]
+          },
+          "nature": {
+            "type": "string",
+            "description": "PARTIEL ou TOTAL",
+            "enum": [
+              "PARTIEL",
+              "TOTAL"
+            ]
+          },
+          "montant": {
+            "type": "number",
+            "description": "Montant demandé, en FCFA",
+            "example": 10000
+          },
+          "demandeLe": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date de la demande"
+          }
+        }
+      },
       "TontineCotisant": {
         "type": "object",
         "description": "Ma situation dans une tontine où je cotise",
@@ -12527,6 +13348,28 @@
             ],
             "format": "date-time",
             "description": "Date de mon retrait total (B42) : je ne cotise plus dans cette tontine ; null sinon"
+          },
+          "soldeReprise": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Mon solde de départ repris du cahier (B41), déjà inclus dans totalCotiseValide ; absent sans reprise",
+            "example": 42000
+          },
+          "retraitEnCours": {
+            "type": "null",
+            "$ref": "#/components/schemas/RetraitEnCours",
+            "description": "Ma demande de retrait en cours (DEMANDE ou ACCEPTE, B42) ; absente sinon"
+          },
+          "dateDebutReelle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Début du cahier quand la tontine a commencé avant l'application (B41)",
+            "example": "2026-11-01"
           },
           "totalJackpotsRecus": {
             "type": "number",
@@ -13226,7 +14069,14 @@
           },
           "cycleEnCours": {
             "$ref": "#/components/schemas/CycleEnCoursInfo",
-            "description": "Cycle actuellement EN_COURS – null si aucun"
+            "description": "Tour en cours : le plus récent des tours EN_COURS (plusieurs quand les tours s'ouvrent à leur date, B33) – null si aucun"
+          },
+          "toursARemettre": {
+            "type": "array",
+            "description": "Tours précédents encore ouverts, pas encore remis (ouverture A_LA_DATE, B33), par numéro croissant ; vide sinon",
+            "items": {
+              "$ref": "#/components/schemas/TourARemettre"
+            }
           },
           "gagnantsADesigner": {
             "type": "boolean",
@@ -13244,6 +14094,35 @@
             "format": "int64",
             "description": "Demandes de priorité sur le jackpot EN_ATTENTE (à accepter ou refuser). 0 si aucune.",
             "example": 0
+          },
+          "retraitsEnAttente": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Demandes de retrait d'épargne à traiter (DEMANDE ou ACCEPTE, B42) ; 0 en rotative",
+            "example": 1
+          }
+        }
+      },
+      "TourARemettre": {
+        "type": "object",
+        "description": "Tour ouvert, pas encore remis, qui précède le tour en cours (B33)",
+        "properties": {
+          "cycleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID du tour"
+          },
+          "numeroCycle": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Numéro du tour",
+            "example": 3
+          },
+          "dateFin": {
+            "type": "string",
+            "format": "date",
+            "description": "Dernier jour du tour",
+            "example": "2026-12-06"
           }
         }
       },
@@ -13378,19 +14257,19 @@
       },
       "Annuler": {
         "type": "object",
-        "description": "Annulation d'un retrait saisi par erreur",
+        "description": "Annulation : d'un retrait remis saisi par erreur (gestionnaire, motif obligatoire) ou d'une demande pas encore remise (membre ou gestionnaire, motif facultatif)",
         "properties": {
           "motif": {
-            "type": "string",
-            "description": "Motif de l'annulation (obligatoire)",
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motif de l'annulation : obligatoire pour un retrait remis, facultatif pour une demande",
             "example": "Saisi deux fois",
             "maxLength": 500,
             "minLength": 0
           }
-        },
-        "required": [
-          "motif"
-        ]
+        }
       }
     },
     "securitySchemes": {

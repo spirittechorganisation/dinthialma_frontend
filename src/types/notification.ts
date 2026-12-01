@@ -35,6 +35,8 @@ export enum NotificationType {
   RETRAIT_REMIS               = 'RETRAIT_REMIS',
   /** Membre : son solde de départ repris du cahier, au gel de la reprise (B41) */
   SOLDE_DEPART                = 'SOLDE_DEPART',
+  /** Gestionnaire : la remise automatique à l'échéance n'a pas pu se faire (B33 lot 3) ; lien cycleId */
+  REMISE_AUTO_IMPOSSIBLE      = 'REMISE_AUTO_IMPOSSIBLE',
 }
 
 export interface NotificationItem {
