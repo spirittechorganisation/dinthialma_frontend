@@ -12,6 +12,8 @@ interface AmountPadProps {
    * (5 sur 2.000 donne 5, pas 20.005). Au parent de repasser à false après le premier changement.
    */
   remplacer?: boolean
+  /** FR38 : touches qui suivent la hauteur de l'écran, de 48 px (minimum tactile) à 64 px (assistant sans défilement) */
+  compact?: boolean
 }
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'] as const
@@ -20,7 +22,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'] as
  * Pavé numérique pour saisir un montant en FCFA (touches 64 px, séparateur de milliers à l'affichage).
  * Desktop : le clavier physique fonctionne aussi (chiffres, Retour arrière), sauf si un champ de saisie a le focus.
  */
-export function AmountPad({ value, onChange, max = 100_000_000, remplacer = false }: AmountPadProps) {
+export function AmountPad({ value, onChange, max = 100_000_000, remplacer = false, compact = false }: AmountPadProps) {
   const press = (k: (typeof KEYS)[number]) => {
     const base = remplacer ? 0 : value
     if (k === 'del') {
@@ -48,14 +50,14 @@ export function AmountPad({ value, onChange, max = 100_000_000, remplacer = fals
   }, [])
 
   return (
-    <div className="grid grid-cols-3 gap-2" aria-label="Pavé numérique">
+    <div className={`grid grid-cols-3 ${compact ? 'gap-1' : 'gap-2'}`} aria-label="Pavé numérique">
       {KEYS.map((k) => (
         <button
           key={k}
           type="button"
           onClick={() => press(k)}
           aria-label={k === 'del' ? 'Effacer' : k}
-          className="h-16 rounded-2xl bg-neutral-100 text-2xl font-semibold text-neutral-900 active:bg-neutral-200 active:scale-[0.97] transition flex items-center justify-center"
+          className={`${compact ? 'h-[clamp(48px,calc(8dvh_-_4px),64px)] text-[22px]' : 'h-16 text-2xl'} rounded-2xl bg-neutral-100 font-semibold text-neutral-900 active:bg-neutral-200 active:scale-[0.97] transition flex items-center justify-center`}
         >
           {k === 'del' ? <Delete size={24} /> : k}
         </button>
@@ -65,9 +67,9 @@ export function AmountPad({ value, onChange, max = 100_000_000, remplacer = fals
 }
 
 /** Montant affiché en très grand au-dessus du pavé */
-export function BigAmount({ value, placeholder = '0F' }: { value: number | null; placeholder?: string }) {
+export function BigAmount({ value, placeholder = '0F', compact = false }: { value: number | null; placeholder?: string; compact?: boolean }) {
   return (
-    <p className="text-center text-[48px] leading-none font-extrabold tabular-nums text-neutral-900" aria-live="polite">
+    <p className={`text-center ${compact ? 'text-[32px]' : 'text-[48px]'} leading-none font-extrabold tabular-nums text-neutral-900`} aria-live="polite">
       {value ? formatF(value) : <span className="text-neutral-300">{placeholder}</span>}
     </p>
   )

@@ -5,6 +5,8 @@
  * Date de début par défaut : recalculée (heure de Dakar) à l'ouverture de l'étape et juste avant l'envoi ;
  * une date choisie et passée est signalée avant d'envoyer ; `DATE_DEBUT_PASSEE` ramène au champ date.
  * Les tests `[caractérisation]` de la création sont dans CreerTontinePage.test.tsx.
+ * FR38 : navigation adaptée à l'assistant sans défilement (montant et rythme, « Jusqu'à quand ? », commission,
+ * récapitulatif en tuiles).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, within, waitFor, fireEvent } from '@testing-library/react'
@@ -45,17 +47,29 @@ type User = ReturnType<typeof afficher>['user']
 
 const principal = (nom: string) => screen.getAllByRole('button', { name: nom })[0]
 const debut = () => screen.getByLabelText('Début') as HTMLInputElement
+const choisir = (user: User, groupe: string, option: string) =>
+  user.click(within(screen.getByRole('radiogroup', { name: groupe })).getByRole('radio', { name: option }))
 
-/** Étape 2 d'une épargne : « Autre » → « Pour un événement », montant libre minimum 2.000F, chaque jour */
+/**
+ * Épargne : « Autre chose » → « Pour un événement », montant libre minimum 2.000F, chaque jour, jusqu'au 31/12.
+ * FR38 : s'arrête sur l'écran « Jusqu'à quand ? » (dates et limite de paiement).
+ */
 async function epargneJournaliere(user: User) {
   await user.click(screen.getByRole('radio', { name: /^Autre chose/ }))
   await user.click(principal('Continuer'))
-  await user.click(within(screen.getByRole('radiogroup', { name: 'Type' })).getByRole('radio', { name: 'Pour un événement' }))
-  await user.click(screen.getByRole('checkbox', { name: 'Montant libre' }))
+  await choisir(user, 'Type', 'Pour un événement')
+  await user.click(principal('Continuer'))
+  await choisir(user, 'Montant', 'Montant libre')
   await user.type(screen.getByRole('textbox', { name: 'Minimum par cotisation (facultatif)' }), '2000')
-  const plusCourt = screen.getByRole('button', { name: 'Rythme plus court' })
-  while (!(plusCourt as HTMLButtonElement).disabled) await user.click(plusCourt)
+  await choisir(user, 'Rythme des cotisations', 'Jour')
+  await user.click(principal('Continuer'))
   fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2026-12-31' } })
+}
+
+/** FR38 : de « Jusqu'à quand ? » au récapitulatif (commission « Aucune ») */
+async function jusquAuRecapitulatif(user: User) {
+  await user.click(principal('Continuer'))
+  await user.click(principal('Continuer'))
 }
 
 beforeEach(() => {
@@ -74,12 +88,16 @@ describe('FR23 CreerTontinePage — récapitulatif d\'une épargne journalière'
     const { user } = afficher()
 
     await epargneJournaliere(user)
-    await user.click(principal('Continuer'))
+    await jusquAuRecapitulatif(user)
 
-    const recap = screen.getByRole('heading', { name: 'Récapitulatif' }).nextElementSibling?.textContent ?? ''
-    expect(recap).toContain('Chacun cotise librement (minimum 2.000F) chaque jour, jusqu\'au 31 déc. À la fin, chacun récupère ce qu\'il a cotisé.')
-    expect(recap).not.toContain('déc..')
-    expect(recap).toContain('sans commission')
+    // FR38 : récapitulatif en tuiles (validé le 02/12/2026), mêmes informations qu'avant
+    const regles = within(screen.getByRole('region', { name: 'Règles de la tontine' }))
+    const tuile = (label: string) => regles.getByText(label).closest('div')!
+    expect(tuile('Cotisation')).toHaveTextContent('Libre, min. 2.000FChaque jour')
+    expect(tuile('Jusqu’au')).toHaveTextContent('31 déc')
+    expect(tuile('Jusqu’au')).not.toHaveTextContent('déc..')
+    expect(tuile('Commission')).toHaveTextContent('Aucune')
+    expect(regles.getByText('Chacun verse librement. À la fin, chacun récupère ce qu\'il a cotisé.')).toBeInTheDocument()
     await user.click(principal('Créer la tontine'))
 
     await screen.findByText('Tontine créée ✓')
@@ -99,7 +117,10 @@ describe('FR23 CreerTontinePage — date de début par défaut', () => {
 
     vi.setSystemTime(new Date('2026-11-22T00:10:00Z'))
     await user.click(principal('Continuer'))
-    await user.click(within(screen.getByRole('radiogroup', { name: 'Type' })).getByRole('radio', { name: 'Pour un événement' }))
+    await choisir(user, 'Type', 'Pour un événement')
+    // FR38 : la date de début est sur l'écran « Jusqu'à quand ? »
+    await user.click(principal('Continuer'))
+    await user.click(principal('Continuer'))
 
     expect(debut()).toHaveValue('2026-11-22')
   })
@@ -109,7 +130,7 @@ describe('FR23 CreerTontinePage — date de début par défaut', () => {
     const { envois } = creation()
     const { user } = afficher()
     await epargneJournaliere(user)
-    await user.click(principal('Continuer'))
+    await jusquAuRecapitulatif(user)
 
     vi.setSystemTime(new Date('2026-11-23T00:05:00Z'))
     await user.click(principal('Créer la tontine'))
@@ -124,7 +145,7 @@ describe('FR23 CreerTontinePage — date de début par défaut', () => {
     const { user } = afficher()
     await epargneJournaliere(user)
     fireEvent.change(debut(), { target: { value: '2026-11-21' } })
-    await user.click(principal('Continuer'))
+    await jusquAuRecapitulatif(user)
     await user.click(principal('Créer la tontine'))
 
     // Retour au champ date, rien n'est parti
@@ -134,7 +155,7 @@ describe('FR23 CreerTontinePage — date de début par défaut', () => {
 
     await user.click(screen.getByRole('button', { name: 'Commencer aujourd’hui' }))
     expect(debut()).toHaveValue('2026-11-22')
-    await user.click(principal('Continuer'))
+    await jusquAuRecapitulatif(user)
     await user.click(principal('Créer la tontine'))
 
     await waitFor(() => expect(envois).toHaveLength(1))
@@ -146,10 +167,11 @@ describe('FR23 CreerTontinePage — date de début par défaut', () => {
     creation(() => erreur(400, 'DATE_DEBUT_PASSEE', 'La date de début (21/11/2026) est passée'))
     const { user } = afficher()
     await epargneJournaliere(user)
-    await user.click(principal('Continuer'))
+    await jusquAuRecapitulatif(user)
     await user.click(principal('Créer la tontine'))
 
     expect(await screen.findByText('La date de début est passée : choisissez aujourd’hui ou une date future.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Combien et jusqu\'à quand ?' })).toBeInTheDocument()
+    // FR38 : écran « Jusqu'à quand ? »
+    expect(screen.getByRole('heading', { level: 2, name: 'Jusqu’à quand ?' })).toBeInTheDocument()
   })
 })

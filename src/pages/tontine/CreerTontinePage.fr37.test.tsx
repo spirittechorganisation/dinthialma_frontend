@@ -2,9 +2,10 @@
  * FR37 — Création d'une épargne : plus de choix d'ouverture des périodes (le défaut du backend, ouverture
  * automatique, s'applique) et jamais d'`ouvertureTours` dans le corps, même après un choix fait en rotative
  * avant de changer de type. La rotative garde son choix (CreerTontinePage.fr33.test.tsx).
+ * FR38 : navigation adaptée à l'assistant sans défilement.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, waitFor, within, fireEvent } from '@testing-library/react'
+import { screen, waitFor, fireEvent } from '@testing-library/react'
 import { Routes, Route } from 'react-router-dom'
 import { http } from 'msw'
 import { API, ok } from '@/test/msw/api'
@@ -12,6 +13,7 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
 import { creerJwt } from '@/test/auth'
 import { uneTontine } from '@/test/factories/tontine'
+import { choisir, choisirObjectif, continuer, principal, titreEcran } from '@/test/pilotes/creation'
 import { UserRole } from '@/types/common'
 import { CreerTontinePage } from './CreerTontinePage'
 
@@ -37,10 +39,12 @@ function afficher() {
 }
 
 type User = ReturnType<typeof afficher>['user']
-const principal = (nom: string) => screen.getAllByRole('button', { name: nom })[0]
 
-async function creer(user: User) {
-  while (!screen.queryByRole('heading', { name: 'Récapitulatif' })) await user.click(principal('Continuer'))
+/** De « Jusqu'à quand ? » (date de l'événement saisie) à la création */
+async function creerEpargne(user: User) {
+  fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2027-06-15' } })
+  await continuer(user) // jusqu'à quand
+  await continuer(user) // commission
   await user.click(principal('Créer la tontine'))
   await screen.findByText('Tontine créée ✓')
 }
@@ -54,38 +58,40 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers() })
 
 describe('FR37 CreerTontinePage — épargne', () => {
-  it('aucun choix d’ouverture ni « Plus d’options » ; ouvertureTours absent du corps', async () => {
+  it('aucun choix d’ouverture des tours ; ouvertureTours absent du corps', async () => {
     const { envois } = creation()
     const { user } = afficher()
-    await user.click(screen.getByRole('radio', { name: 'Mariage' }))
-    await user.click(principal('Continuer'))
-    fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2027-06-15' } })
+    await choisirObjectif(user, 'Mariage')
+    await continuer(user)
 
-    expect(screen.queryByRole('button', { name: 'Plus d\'options' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('radiogroup', { name: 'Ouverture des tours' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/s’ouvre quand le précédent est remis/)).not.toBeInTheDocument()
-    await creer(user)
+    expect(titreEcran()).toBe('Jusqu’à quand ?')
+    expect(screen.queryByRole('radiogroup', { name: 'Comment s’ouvrent les tours ?' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Réglages des tours' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/après la remise/)).not.toBeInTheDocument()
+    await creerEpargne(user)
 
     await waitFor(() => expect(envois).toHaveLength(1))
     expect(envois[0]).toMatchObject({ tontineType: 'EVENEMENTIELLE' })
     expect(envois[0]).not.toHaveProperty('ouvertureTours')
   })
 
-  it('choix « à la remise » fait en rotative puis passage en épargne : ouvertureTours toujours absent', async () => {
+  it('choix « après la remise » fait en rotative puis passage en épargne : ouvertureTours toujours absent', async () => {
     const { envois } = creation()
     const { user } = afficher()
-    await user.click(screen.getByRole('radio', { name: /^Autre chose/ }))
-    await user.click(principal('Continuer'))
-    const type = () => within(screen.getByRole('radiogroup', { name: 'Type' }))
-    await user.click(type().getByRole('radio', { name: 'Chacun son tour' }))
-    await user.click(principal('Continuer'))
-    await user.click(screen.getByRole('button', { name: 'Plus d\'options' }))
-    await user.click(screen.getByRole('radio', { name: 'Le tour suivant s’ouvre quand le précédent est remis' }))
+    await choisirObjectif(user, 'Autre chose', 'Chacun son tour')
+    await continuer(user) // montant et rythme
+    await continuer(user) // membres et calendrier
+    await choisir(user, 'Réglages des tours', 'Personnaliser')
+    await continuer(user) // jackpot
+    await continuer(user) // gagnants
+    await user.click(screen.getByRole('radio', { name: 'Tout seuls, après la remise' }))
 
-    await user.click(principal('Retour'))
-    await user.click(type().getByRole('radio', { name: 'Pour un événement' }))
-    fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2027-06-15' } })
-    await creer(user)
+    // Retour jusqu'à l'écran du type : ouverture → gagnants → jackpot → calendrier → montant → type
+    for (let i = 0; i < 5; i++) await user.click(screen.getByRole('button', { name: 'Retour' }))
+    await choisir(user, 'Type', 'Pour un événement')
+    await continuer(user)
+    await continuer(user)
+    await creerEpargne(user)
 
     await waitFor(() => expect(envois).toHaveLength(1))
     expect(envois[0]).toMatchObject({ tontineType: 'EVENEMENTIELLE' })

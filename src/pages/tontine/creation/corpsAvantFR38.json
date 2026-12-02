@@ -1,0 +1,153 @@
+{
+  "rotative, valeurs par défaut": {
+    "tontineType": "ROTATIVE",
+    "nom": "Ma tontine",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "MOIS",
+    "frequence": "MENSUEL",
+    "heureEcheance": "23:59",
+    "dateDebut": "2026-11-20",
+    "montant": 5000,
+    "nombreMembres": 10,
+    "nombreGagnants": 1,
+    "ordreBeneficiaire": "ROTATION",
+    "modeCycle": "AUTOMATIQUE",
+    "cotisationsParTour": 1,
+    "declenchementJackpot": "FIN_DU_TOUR"
+  },
+  "rotative entièrement personnalisée": {
+    "tontineType": "ROTATIVE",
+    "nom": "Tontine des amis",
+    "description": "Entre amis du quartier",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "SEMAINE",
+    "frequence": "HEBDOMADAIRE",
+    "jourEcheance": "DIMANCHE",
+    "heureEcheance": "20:00",
+    "dateDebut": "2026-11-20",
+    "commissions": [
+      {
+        "type": "POURCENTAGE_JACKPOT",
+        "valeur": 2.5
+      }
+    ],
+    "ouvertureTours": "A_LA_REMISE",
+    "montant": 10000,
+    "nombreMembres": 12,
+    "nombreGagnants": 2,
+    "ordreBeneficiaire": "ALEATOIRE",
+    "modeCycle": "MANUEL",
+    "cotisationsParTour": 2,
+    "declenchementJackpot": "TOUS_PAYES",
+    "remiseAutomatique": true
+  },
+  "rotative : ordre mixte, tours démarrés à la main ouverts à leur date, frais fixes": {
+    "tontineType": "ROTATIVE",
+    "nom": "Tontine Business",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "SEMAINE",
+    "frequence": "HEBDOMADAIRE",
+    "jourEcheance": "LUNDI",
+    "heureEcheance": "23:59",
+    "dateDebut": "2026-11-20",
+    "commissions": [
+      {
+        "type": "FRAIS_FIXES_PAR_CYCLE",
+        "valeur": 1000
+      }
+    ],
+    "montant": 5000,
+    "nombreMembres": 10,
+    "nombreGagnants": 1,
+    "ordreBeneficiaire": "HYBRIDE",
+    "modeCycle": "MANUEL",
+    "cotisationsParTour": 1,
+    "declenchementJackpot": "FIN_DU_TOUR"
+  },
+  "rotative : je choisis, tours automatiques ouverts à la remise, frais d’adhésion, jour du mois": {
+    "tontineType": "ROTATIVE",
+    "nom": "Tontine Famille",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "MOIS",
+    "frequence": "MENSUEL",
+    "jourEcheance": "5",
+    "heureEcheance": "18:00",
+    "dateDebut": "2026-11-20",
+    "commissions": [
+      {
+        "type": "FRAIS_ADHESION",
+        "valeur": 500
+      }
+    ],
+    "ouvertureTours": "A_LA_REMISE",
+    "montant": 5000,
+    "nombreMembres": 10,
+    "nombreGagnants": 1,
+    "ordreBeneficiaire": "MANUEL",
+    "modeCycle": "AUTOMATIQUE",
+    "cotisationsParTour": 1,
+    "declenchementJackpot": "FIN_DU_TOUR"
+  },
+  "épargne à montant fixe, retraits interdits, commission en %": {
+    "tontineType": "EVENEMENTIELLE",
+    "nom": "Mariage",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "MOIS",
+    "frequence": "MENSUEL",
+    "heureEcheance": "23:59",
+    "dateDebut": "2026-11-20",
+    "commissions": [
+      {
+        "type": "POURCENTAGE_JACKPOT",
+        "valeur": 3
+      }
+    ],
+    "dateEcheance": "2027-06-15",
+    "nomEvenement": "Mariage",
+    "montantLibre": false,
+    "montant": 5000,
+    "regleRetrait": "INTERDIT"
+  },
+  "épargne journalière à montant libre avec minimum": {
+    "tontineType": "EVENEMENTIELLE",
+    "nom": "Épargne Tabaski",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "JOUR",
+    "frequence": "JOURNALIERE",
+    "heureEcheance": "12:00",
+    "dateDebut": "2026-11-20",
+    "dateEcheance": "2026-12-31",
+    "nomEvenement": "Épargne Tabaski",
+    "montantLibre": true,
+    "montantMinimum": 2000
+  },
+  "« Autre chose » → événement": {
+    "tontineType": "EVENEMENTIELLE",
+    "nom": "Ma tontine",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "MOIS",
+    "frequence": "MENSUEL",
+    "heureEcheance": "23:59",
+    "dateDebut": "2026-11-20",
+    "dateEcheance": "2027-03-01",
+    "nomEvenement": "Ma tontine",
+    "montantLibre": false,
+    "montant": 2000
+  },
+  "« Autre chose » → chacun son tour": {
+    "tontineType": "ROTATIVE",
+    "nom": "Ma tontine",
+    "rythmeIntervalle": 1,
+    "rythmeUnite": "MOIS",
+    "frequence": "MENSUEL",
+    "heureEcheance": "23:59",
+    "dateDebut": "2026-11-20",
+    "montant": 5000,
+    "nombreMembres": 11,
+    "nombreGagnants": 1,
+    "ordreBeneficiaire": "ROTATION",
+    "modeCycle": "AUTOMATIQUE",
+    "cotisationsParTour": 1,
+    "declenchementJackpot": "FIN_DU_TOUR"
+  }
+}
