@@ -213,7 +213,7 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
             <Link to={`/a-valider?tontine=${tontineId}`} className="flex h-11 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-primary-800">Ouvrir À valider</Link>
           )}
           {erreur?.reglages && (
-            <Link to={`/tontine/${tontineId}/reglages`} className="flex h-11 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-primary-800">Autoriser les retraits dans les Réglages</Link>
+            <Link to={`/tontine/${tontineId}/reglages`} className="flex h-11 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-primary-800">Voir la règle dans les Réglages</Link>
           )}
 
           <div className="grid grid-cols-2 gap-3 pt-1">

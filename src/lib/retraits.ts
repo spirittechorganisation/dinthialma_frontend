@@ -111,7 +111,7 @@ export interface ErreurRetrait {
   texte: string
   /** RETRAIT_COTISATIONS_EN_ATTENTE : proposer « Ouvrir À valider » */
   aValider: boolean
-  /** RETRAIT_INTERDIT : proposer d'activer les retraits dans les Réglages */
+  /** RETRAIT_INTERDIT : proposer de voir la règle dans les Réglages (fixée au démarrage, FR36) */
   reglages: boolean
 }
 

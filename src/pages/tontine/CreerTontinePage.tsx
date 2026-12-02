@@ -112,6 +112,8 @@ export function CreerTontinePage() {
   // FR33 (B33 lot 3) : défauts du backend pour une nouvelle tontine, envoyés seulement s'ils changent
   const [ouverture, setOuverture] = useState<OuvertureTours>('A_LA_DATE')
   const [remiseAuto, setRemiseAuto] = useState(false)
+  // FR36 (B56) : épargne, retraits avant la fin convenus à la création ; LIBRE = défaut du backend, non envoyé
+  const [regleRetrait, setRegleRetrait] = useState<'LIBRE' | 'INTERDIT'>('LIBRE')
   const [dateDebut, setDateDebut] = useState(aujourdhui)
   // false tant que le gestionnaire n'a pas choisi de date : on suit alors « aujourd'hui »
   const [dateDebutChoisie, setDateDebutChoisie] = useState(false)
@@ -259,6 +261,7 @@ export function CreerTontinePage() {
       payload.montantLibre = montantLibre
       payload.montant = montantLibre ? undefined : montant
       payload.montantMinimum = montantLibre && Number(minimum) > 0 ? Number(minimum) : undefined
+      if (regleRetrait === 'INTERDIT') payload.regleRetrait = 'INTERDIT'
     } else {
       payload.montant = montant
       payload.nombreMembres = membres
@@ -481,6 +484,27 @@ export function CreerTontinePage() {
             {isEvent && erreurDate && <ErreurDate texte={erreurDate} onAujourdhui={commencerAujourdhui} />}
 
             {isEvent && <CalendrierApercu simulation={simulation.data} isEvent chargement={simulable && simulation.isLoading} />}
+
+            {/* FR36 (B56) : règle convenue avec les membres, figée au démarrage */}
+            {isEvent && (
+              <section className="bg-white rounded-3xl shadow-sm p-4">
+                <p id="question-retrait" className="text-sm font-semibold text-neutral-700">Les membres peuvent-ils retirer leur argent avant la fin ?</p>
+                <div role="radiogroup" aria-labelledby="question-retrait" className="mt-2 grid grid-cols-2 gap-2">
+                  {([['LIBRE', 'Oui'], ['INTERDIT', 'Non']] as const).map(([v, l]) => (
+                    <button key={v} type="button" role="radio" aria-checked={regleRetrait === v} onClick={() => setRegleRetrait(v)}
+                      className={clsx('h-11 rounded-full text-sm font-semibold', regleRetrait === v ? 'bg-primary-700 text-white' : 'bg-neutral-100 text-neutral-700')}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-sm text-neutral-500">
+                  {regleRetrait === 'LIBRE'
+                    ? 'Chacun peut demander une partie ou tout son argent avant la fin ; la répartition finale se fait sur ce qui reste.'
+                    : 'Personne ne retire avant la fin : chacun récupère tout ce qu’il a cotisé à la répartition finale.'}
+                </p>
+                <p className="mt-1 text-xs text-neutral-500">Convenue avec les membres : elle ne pourra plus changer une fois l’épargne démarrée.</p>
+              </section>
+            )}
 
             {isEvent && (
               <section className="bg-white rounded-3xl shadow-sm">

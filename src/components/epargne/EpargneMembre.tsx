@@ -119,8 +119,8 @@ export function EpargneMembre({ tontine, membreId, prenom }: EpargneMembreProps)
               </button>
             ) : (
               <p className="mt-4 text-sm text-neutral-600">
-                Les retraits avant la fin ne sont pas autorisés.{' '}
-                <Link to={`/tontine/${tontine.id}/reglages`} className="font-semibold text-primary-800 underline">Les autoriser</Link>
+                Les retraits avant la fin ne sont pas autorisés : règle fixée au démarrage.{' '}
+                <Link to={`/tontine/${tontine.id}/reglages`} className="font-semibold text-primary-800 underline">Voir la règle</Link>
               </p>
             ))}
           </>
