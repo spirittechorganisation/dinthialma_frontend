@@ -1,7 +1,8 @@
 /**
  * T8 — Réglages / Infos de la tontine (gabarit « Paramètres »).
  * Gestionnaire : règles, limite de paiement et rappels (modifiables en cours), option de remise du jackpot,
- * ouverture des tours et remise automatique (FR33, modifiables dans les deux sens tant que la tontine n'est pas terminée),
+ * ouverture des tours et remise automatique (FR33, rotative : modifiables dans les deux sens tant que la tontine n'est pas terminée ;
+ * FR37, épargne : ouverture automatique, ou passage définitif après confirmation),
  * commissions (ajouter / modifier / supprimer), partager le QR d'invitation,
  * actions sensibles (suspendre / relancer, supprimer le brouillon).
  * Membre / lecture : règles, gestionnaire à contacter, commissions en consultation.
@@ -32,6 +33,7 @@ import { jourMoisAnnee } from '@/lib/periodes'
 import {
   libelleMontant, rythmeDe, rythmePhraseDe, echeancePhrase, dureeTour, capital,
   HEURE_ECHEANCE_DEFAUT, DECLENCHEMENTS, MODES_REMISE, modeRemiseLabel,
+  OUVERTURE_EPARGNE_AUTO, OUVERTURE_EPARGNE_MANUELLE, CONFIRMATION_OUVERTURE_EPARGNE,
 } from '@/lib/tontineLabels'
 import { useInvitationTontine, useRegenererInvitation, useRevoquerInvitation } from '@/hooks/useQr'
 import { messageErreur } from '@/lib/apiError'
@@ -255,7 +257,10 @@ export function ReglagesTontinePage() {
         )}
 
         {/* FR33 : ouverture des tours (les deux types) et remise automatique (rotative) */}
-        {gerant && !terminee && <SectionTours tontine={t} modeRemise={modeRemise} online={online} />}
+        {/* FR37 : l'épargne n'a pas de choix « tour / remise » ; seulement le passage définitif à l'ouverture automatique */}
+        {gerant && !terminee && (isEvent
+          ? <SectionOuvertureEpargne tontine={t} online={online} />
+          : <SectionTours tontine={t} modeRemise={modeRemise} online={online} />)}
 
         {!gerant && (
           <Section titre="Gestionnaire">
@@ -676,23 +681,20 @@ function LienReprise({ tontine: t }: { tontine: Tontine }) {
 /** FR33 — Ouverture des tours et remise automatique (PATCH /reglages, effet sur les prochains tours) */
 function SectionTours({ tontine: t, modeRemise, online }: { tontine: Tontine; modeRemise: ModeRemise; online: boolean }) {
   const { mutate, isPending, variables } = useModifierReglages()
-  const isEvent = t.tontineType === TontineType.EVENEMENTIELLE
   // Affiche tout de suite le choix envoyé, le temps que la tontine soit relue ; sans valeur : fonctionnement historique
   const ouverture: OuvertureTours = (isPending && variables?.ouvertureTours) || t.ouvertureTours || 'A_LA_REMISE'
   const remiseAuto = isPending && variables?.remiseAutomatique != null ? variables.remiseAutomatique : !!t.remiseAutomatique
   const echec = (e: unknown) => toast.error(messageErreur(e, "L'enregistrement a échoué. Réessayez."))
 
   return (
-    <Section titre={isEvent ? 'Ouverture des périodes' : 'Ouverture et remise des tours'}>
+    <Section titre="Ouverture et remise des tours">
       <div className="px-4 divide-y divide-neutral-100">
         <ChoixOuvertureTours
           value={ouverture}
-          isEvent={isEvent}
           disabled={!online || isPending}
           onChange={(v) => mutate({ id: t.id, ouvertureTours: v }, { onSuccess: () => toast.success('Ouverture des tours enregistrée'), onError: echec })}
         />
-        {!isEvent && (
-          <InterrupteurRemiseAuto
+        <InterrupteurRemiseAuto
             value={remiseAuto}
             disabled={!online || isPending}
             detail={remiseAuto ? `Option utilisée : ${modeRemiseLabel(modeRemise)}.` : 'Sinon, vous appuyez sur « Remettre » vous-même.'}
@@ -701,8 +703,55 @@ function SectionTours({ tontine: t, modeRemise, online }: { tontine: Tontine; mo
               { onSuccess: () => toast.success(v ? 'Remise automatique activée' : 'Remise automatique désactivée'), onError: echec },
             )}
           />
-        )}
       </div>
+    </Section>
+  )
+}
+
+/**
+ * FR37 — Ouverture des périodes d'une épargne : automatique (information seule), ou manuelle pour une épargne
+ * créée avant B33 lot 3, avec un passage définitif à l'ouverture automatique après confirmation obligatoire.
+ * Jamais de retour au mode manuel.
+ */
+function SectionOuvertureEpargne({ tontine: t, online }: { tontine: Tontine; online: boolean }) {
+  const { mutate, isPending } = useModifierReglages()
+  const [confirmer, setConfirmer] = useState(false)
+  // Sans valeur : fonctionnement historique (ouverture manuelle)
+  const automatique = t.ouvertureTours === 'A_LA_DATE'
+
+  const passerEnAutomatique = () => mutate(
+    { id: t.id, ouvertureTours: 'A_LA_DATE' },
+    {
+      onSuccess: () => { setConfirmer(false); toast.success('Les périodes s’ouvrent maintenant toutes seules') },
+      onError: (e) => { setConfirmer(false); toast.error(messageErreur(e, "L'enregistrement a échoué. Réessayez.")) },
+    },
+  )
+
+  return (
+    <Section titre="Ouverture des périodes">
+      {automatique ? (
+        <p className="px-4 py-3 text-sm text-neutral-700">{OUVERTURE_EPARGNE_AUTO}</p>
+      ) : (
+        <div className="px-4 py-3 space-y-3">
+          <p className="text-sm text-neutral-700">{OUVERTURE_EPARGNE_MANUELLE}</p>
+          <button
+            onClick={() => setConfirmer(true)}
+            disabled={!online || isPending}
+            className="h-11 px-4 rounded-full bg-primary-50 text-sm font-semibold text-primary-800 disabled:opacity-50"
+          >
+            Ouvrir les périodes automatiquement
+          </button>
+        </div>
+      )}
+      <Modal isOpen={confirmer} onClose={() => setConfirmer(false)} title="Ouvrir les périodes automatiquement ?" size="sm">
+        <p className="text-neutral-600">{CONFIRMATION_OUVERTURE_EPARGNE}</p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button onClick={() => setConfirmer(false)} className="h-12 rounded-full bg-neutral-100 font-semibold">Annuler</button>
+          <button onClick={passerEnAutomatique} disabled={isPending} className="h-12 rounded-full bg-primary-700 text-white font-bold disabled:opacity-50">
+            {isPending ? '…' : 'Confirmer'}
+          </button>
+        </div>
+      </Modal>
     </Section>
   )
 }

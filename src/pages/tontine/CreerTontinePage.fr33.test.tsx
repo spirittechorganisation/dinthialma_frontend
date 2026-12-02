@@ -2,9 +2,11 @@
  * FR33 — Création : ouverture des tours (défaut A_LA_DATE) et remise automatique (rotative, défaut non).
  * Les valeurs par défaut du backend ne sont pas envoyées (corps inchangé, voir les tests [caractérisation]) ;
  * seul un choix différent part dans `POST /v1/tontines`.
+ * Épargne : plus de choix depuis FR37, `ouvertureTours` n'est jamais envoyé ; voir CreerTontinePage.fr37.test.tsx
+ * (les deux tests épargne d'ici y ont été remplacés).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, within, waitFor, fireEvent } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import { Routes, Route } from 'react-router-dom'
 import { http } from 'msw'
 import { API, ok } from '@/test/msw/api'
@@ -48,14 +50,6 @@ async function optionsRotative(user: User) {
   await user.click(screen.getByRole('radio', { name: 'Tontine classique' }))
   await user.click(principal('Continuer'))
   await user.click(principal('Continuer'))
-  await user.click(screen.getByRole('button', { name: 'Plus d\'options' }))
-}
-
-/** Épargne (Mariage) à l'étape 2, date de l'événement saisie, options ouvertes */
-async function optionsEpargne(user: User) {
-  await user.click(screen.getByRole('radio', { name: 'Mariage' }))
-  await user.click(principal('Continuer'))
-  fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2027-06-15' } })
   await user.click(screen.getByRole('button', { name: 'Plus d\'options' }))
 }
 
@@ -103,31 +97,5 @@ describe('FR33 CreerTontinePage — rotative', () => {
 
     await waitFor(() => expect(envois).toHaveLength(1))
     expect(envois[0]).toMatchObject({ tontineType: 'ROTATIVE', ouvertureTours: 'A_LA_REMISE', remiseAutomatique: true })
-  })
-})
-
-describe('FR33 CreerTontinePage — épargne', () => {
-  it('ouverture proposée avec la précision sur la répartition, sans remise automatique', async () => {
-    creation()
-    const { user } = afficher()
-    await optionsEpargne(user)
-
-    expect(screen.getByRole('radio', { name: A_LA_DATE })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('L’app ouvre chaque jour (ou chaque période) toute seule ; la répartition finale reste manuelle')).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: REMISE_AUTO })).not.toBeInTheDocument()
-  })
-
-  it('A_LA_REMISE choisi : envoyé, sans remiseAutomatique', async () => {
-    const { envois } = creation()
-    const { user } = afficher()
-    await optionsEpargne(user)
-
-    await user.click(screen.getByRole('radio', { name: A_LA_REMISE }))
-    expect(screen.queryByText(/la répartition finale reste manuelle/)).not.toBeInTheDocument()
-    await creer(user)
-
-    await waitFor(() => expect(envois).toHaveLength(1))
-    expect(envois[0]).toMatchObject({ tontineType: 'EVENEMENTIELLE', ouvertureTours: 'A_LA_REMISE' })
-    expect(envois[0]).not.toHaveProperty('remiseAutomatique')
   })
 })

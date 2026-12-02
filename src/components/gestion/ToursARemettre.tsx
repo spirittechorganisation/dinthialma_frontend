@@ -2,6 +2,7 @@
  * FR33 — « Tours à remettre » (gestionnaire, B33 lot 3) : en ouverture A_LA_DATE, un tour peut rester ouvert
  * après sa date de fin pendant que le suivant a commencé. `my-dashboard` les liste dans `toursARemettre[]` ;
  * chaque ligne mène directement à l'aperçu de remise du tour (`?remise=1`).
+ * FR37 : rotatives seulement (remise du jackpot) ; une épargne n'a ni tour ni remise (vocabulaire FR25).
  */
 import { Link } from 'react-router-dom'
 import { Trophy } from 'lucide-react'
@@ -11,6 +12,7 @@ import type { GestionTontineSummary } from '@/types/me'
 export function ToursARemettre({ lignes }: { lignes: GestionTontineSummary[] }) {
   // Le plus ancien d'abord, toutes tontines confondues
   const tours = lignes
+    .filter((l) => l.tontineType === 'ROTATIVE')
     .flatMap((l) => l.toursARemettre.map((tour) => ({ ...tour, tontineId: l.tontineId, nom: l.nom })))
     .sort((a, b) => a.dateFin.localeCompare(b.dateFin) || a.numeroCycle - b.numeroCycle)
   if (tours.length === 0) return null
