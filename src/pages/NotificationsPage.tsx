@@ -23,12 +23,16 @@ function categorie(type: NotificationType): Categorie {
     case NotificationType.JACKPOT_PRET:
     case NotificationType.COMPLEMENT_A_REMETTRE:
     case NotificationType.GAGNANTS_A_DESIGNER:
+    case NotificationType.REMISE_AUTO_IMPOSSIBLE:
     case NotificationType.PRIORITE_JACKPOT_DEMANDEE:
     case NotificationType.PRIORITE_JACKPOT_ACCORDEE:
     case NotificationType.PRIORITE_JACKPOT_REFUSEE: return 'jackpot'
     case NotificationType.PAIEMENT_RECU:
     case NotificationType.COTISATION_SOUMISE:
-    case NotificationType.RETRAIT_REMIS: return 'paiement'
+    case NotificationType.RETRAIT_REMIS:
+    case NotificationType.RETRAIT_DEMANDE:
+    case NotificationType.RETRAIT_ACCEPTE:
+    case NotificationType.RETRAIT_REFUSE: return 'paiement'
     case NotificationType.COTISATION_VALIDEE: return 'validation'
     case NotificationType.PAIEMENT_EN_RETARD:
     case NotificationType.RAPPEL_COTISATION:
@@ -96,6 +100,9 @@ function destination(n: NotificationItem, t: MaTontine | undefined): string | nu
     case NotificationType.GAGNANTS_A_DESIGNER:
       // Gestionnaire : jackpot à remettre, complément à remettre, gagnant à désigner → le tour concerné
       return tour
+    // FR33 : remise automatique impossible → l'aperçu de remise du tour
+    case NotificationType.REMISE_AUTO_IMPOSSIBLE:
+      return tid && n.cycleId ? `/tontine/${tid}/tours/${n.cycleId}?remise=1` : tour
     // Règles modifiées par le gestionnaire (échéance, rappels, ordre) → les règles de la tontine
     case NotificationType.REGLES_MODIFIEES:
     case NotificationType.ORDRE_BENEFICIAIRE_MODIFIE:
@@ -106,6 +113,12 @@ function destination(n: NotificationItem, t: MaTontine | undefined): string | nu
     // FR29 : retrait enregistré → fiche du membre (gestionnaire) ou fiche de l'épargne, avec mon solde (membre)
     case NotificationType.RETRAIT_REMIS:
       return tid ? (gere && n.membreId ? `/tontine/${tid}/membres/${n.membreId}` : `/tontine/${tid}`) : null
+    // FR35 : demande de retrait → « À valider » de la tontine (gestionnaire) ; réponse → fiche de l'épargne (membre)
+    case NotificationType.RETRAIT_DEMANDE:
+      return tid ? `/a-valider?tontine=${tid}` : '/a-valider'
+    case NotificationType.RETRAIT_ACCEPTE:
+    case NotificationType.RETRAIT_REFUSE:
+      return tid ? `/tontine/${tid}` : null
     case NotificationType.DEMANDE_ADHESION:
       return tid ? `/a-valider?tontine=${tid}${n.demandeId ? `&demande=${n.demandeId}` : ''}` : '/a-valider'
     case NotificationType.ADHESION_REFUSEE:

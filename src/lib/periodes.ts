@@ -29,6 +29,16 @@ export function jourMois(iso: string | null | undefined): string {
   return jour && mois ? `${jour}/${mois}` : ''
 }
 
+/** « 2026-11-01 » → « 01/11/2026 » (date complète, sans fuseau : la date du backend telle quelle) */
+export function jourMoisAnnee(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const [annee, mois, jour] = iso.slice(0, 10).split('-')
+  return jour && mois && annee ? `${jour}/${mois}/${annee}` : ''
+}
+
+/** Tour de reprise n° 0 (B41) : porte les soldes du cahier, jamais payable */
+export const estTourDeReprise = (cycle: { numeroCycle: number } | null | undefined) => cycle?.numeroCycle === 0
+
 /** Date de début renseignée et antérieure à aujourd'hui (vide : rien à signaler ici) */
 export function dateDebutPassee(dateDebut: string | null | undefined, maintenant: Date = new Date()): boolean {
   return !!dateDebut && dateDebut.slice(0, 10) < aujourdhuiDakar(maintenant)
@@ -145,6 +155,7 @@ export function nomPeriode(
   t: TontinePeriode | null | undefined,
   cycle: { numeroCycle: number; dateDebut?: string | null },
 ): string {
+  if (estTourDeReprise(cycle)) return 'Reprise du cahier'
   if (t?.tontineType !== TontineType.EVENEMENTIELLE) return `Tour ${cycle.numeroCycle}`
   if (estJournaliere(t) && cycle.dateDebut) return `Jour du ${jourMois(cycle.dateDebut)}`
   return `Période ${cycle.numeroCycle}`

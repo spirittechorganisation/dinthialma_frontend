@@ -9,7 +9,10 @@ export interface EnregistreParInfo {
 }
 
 /** Payée avant l'échéance ou non — distincte du statut (EN_RETARD = non validée à la clôture) */
-export type Ponctualite = 'A_TEMPS' | 'EN_RETARD' | 'NON_DECLAREE'
+export type Ponctualite = 'A_TEMPS' | 'EN_RETARD' | 'NON_DECLAREE' | 'REPRISE'
+
+/** Qui a créé la cotisation (B41) : le membre, le gestionnaire, ou la reprise du cahier (solde de départ) */
+export type OrigineCotisation = 'DECLARATION' | 'SAISIE' | 'REPRISE'
 
 // ─── Réponse cotisation ───────────────────────────────────────────────────────
 export interface Cotisation {
@@ -23,6 +26,8 @@ export interface Cotisation {
   numeroEcheance?: number
   echeanceAt?: string
   ponctualite?: Ponctualite
+  /** B41 : absent sur les anciennes réponses */
+  origine?: OrigineCotisation
   membre: MembreInfo
   montant: number
   methodePaiement: string

@@ -1,6 +1,8 @@
 /**
  * FR29 — Fiche d'un membre d'une épargne (gestionnaire) : cotisé, retiré, solde ; « Enregistrer un retrait » ;
  * historique des retraits avec « Annuler » (motif obligatoire, confirmation).
+ * FR35 : les demandes du membre (B42 lot 2) figurent dans l'historique avec leur état ; tant qu'elles sont
+ * en cours, mêmes actions que dans « À valider » (Accepter, Remettre, Refuser).
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,10 +10,12 @@ import { clsx } from 'clsx'
 import { toast } from 'sonner'
 import { Modal } from '@/components/ui/Modal'
 import { RetraitModal } from '@/components/epargne/RetraitModal'
+import { ActionsDemandeRetrait } from '@/components/epargne/ActionsDemandeRetrait'
 import { useAnnulerRetrait, useRetraits, useSoldeMembre } from '@/hooks/useRetraits'
 import { useOnline } from '@/hooks/useOnline'
 import { formatF, formatDateCourte } from '@/lib/format'
 import { erreurRetrait, estSolde, moyenRemise } from '@/lib/retraits'
+import { jourMois } from '@/lib/periodes'
 import { TontineStatut } from '@/types/common'
 import type { Retrait } from '@/types/retrait'
 import type { Tontine } from '@/types/tontine'
@@ -20,6 +24,31 @@ interface EpargneMembreProps {
   tontine: Pick<Tontine, 'id' | 'statut' | 'dateDebut' | 'regleRetrait'>
   membreId: string
   prenom: string
+}
+
+/** FR35 — Ligne d'une demande du membre dans l'historique des retraits */
+function LigneDemande({ retrait: r, dateDebut, actions, online }: { retrait: Retrait; dateDebut?: string | null; actions: boolean; online: boolean }) {
+  const enCours = r.statut === 'DEMANDE' || r.statut === 'ACCEPTE'
+  const etat = r.statut === 'DEMANDE'
+    ? `demandé le ${jourMois(r.createdAt)} par ${r.firstName}`
+    : r.statut === 'ACCEPTE'
+      ? `acceptée le ${jourMois(r.dateAcceptation ?? r.createdAt)}`
+      : r.statut === 'REFUSE'
+        ? `refusée le ${jourMois(r.dateRefus ?? r.createdAt)}`
+        : 'retirée par le membre'
+  const precision = r.statut === 'REFUSE' ? r.motifRefus : r.statut === 'ANNULE' ? r.motifAnnulation : r.motif
+  return (
+    <li className="px-4 py-3 min-h-[64px] space-y-2">
+      <span className={clsx('block', !enCours && 'opacity-60')}>
+        <span className="block font-semibold text-neutral-900">
+          Demande de retrait · <span className="tabular-nums">{r.nature === 'TOTAL' ? 'tout le solde' : formatF(r.montant)}</span>
+        </span>
+        <span className="block text-sm text-neutral-500 truncate">{etat}</span>
+        {precision?.trim() && <span className="block text-sm italic text-neutral-600 truncate">{precision}</span>}
+      </span>
+      {enCours && actions && <ActionsDemandeRetrait retrait={r} dateDebut={dateDebut} online={online} />}
+    </li>
+  )
 }
 
 export function EpargneMembre({ tontine, membreId, prenom }: EpargneMembreProps) {
@@ -90,8 +119,8 @@ export function EpargneMembre({ tontine, membreId, prenom }: EpargneMembreProps)
               </button>
             ) : (
               <p className="mt-4 text-sm text-neutral-600">
-                Les retraits avant la fin ne sont pas autorisés.{' '}
-                <Link to={`/tontine/${tontine.id}/reglages`} className="font-semibold text-primary-800 underline">Les autoriser</Link>
+                Les retraits avant la fin ne sont pas autorisés : règle fixée au démarrage.{' '}
+                <Link to={`/tontine/${tontine.id}/reglages`} className="font-semibold text-primary-800 underline">Voir la règle</Link>
               </p>
             ))}
           </>
@@ -103,6 +132,10 @@ export function EpargneMembre({ tontine, membreId, prenom }: EpargneMembreProps)
           <h2 id="retraits-membre" className="px-4 pt-4 text-[17px] font-semibold text-neutral-900">Retraits</h2>
           <ul className="divide-y divide-neutral-100">
             {liste.map((r) => {
+              // FR35 : demande du membre pas (encore) remise — en cours, refusée ou retirée
+              if (r.statut === 'DEMANDE' || r.statut === 'ACCEPTE' || r.statut === 'REFUSE' || (r.statut === 'ANNULE' && !r.dateRemise)) {
+                return <LigneDemande key={r.id} retrait={r} dateDebut={tontine.dateDebut} actions={enCours} online={online} />
+              }
               const annule = r.statut === 'ANNULE'
               return (
                 <li key={r.id} className="flex items-center gap-3 px-4 py-3 min-h-[64px]">

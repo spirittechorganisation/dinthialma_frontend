@@ -17,6 +17,7 @@ import { InitialsAvatar } from '@/components/ui/Section'
 import { Modal } from '@/components/ui/Modal'
 import { RefusSheet } from '@/components/pay/RefusSheet'
 import { DemandesAdhesion } from '@/components/gestion/DemandesAdhesion'
+import { DemandesRetrait } from '@/components/gestion/DemandesRetrait'
 import { useCotisationsAValider } from '@/hooks/useMe'
 import { useOnline } from '@/hooks/useOnline'
 import { validationService } from '@/services/validationService'
@@ -186,6 +187,8 @@ export function AValiderPage() {
       )}
 
       <DemandesAdhesion tontineId={tontineId} online={online} />
+      {/* FR35 : demandes de retrait d'une épargne (B42 lot 2) */}
+      <DemandesRetrait tontineId={tontineId} online={online} />
 
       {isLoading ? (
         <div className="space-y-3" aria-busy="true">

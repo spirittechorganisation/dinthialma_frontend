@@ -32,12 +32,15 @@ export type ApiErrorCode =
   | 'RYTHME_INVALIDE' | 'JOUR_ECHEANCE_INVALIDE' | 'HEURE_ECHEANCE_INVALIDE' | 'RYTHME_NON_MODIFIABLE'
   | 'ECHEANCE_NON_MODIFIABLE' | 'COTISATIONS_PAR_TOUR_INVALIDE' | 'COTISATIONS_PAR_TOUR_NON_MODIFIABLE'
   | 'ECHEANCE_INTROUVABLE' | 'ECHEANCE_NON_OUVERTE' | 'REGULARISATION_IMPOSSIBLE'
-  | 'REMISE_JACKPOT_INCOMPLETE' | 'MODE_REMISE_INDISPONIBLE'
+  | 'REMISE_JACKPOT_INCOMPLETE' | 'MODE_REMISE_INDISPONIBLE' | 'REMISE_AUTOMATIQUE_NON_DISPONIBLE'
   // Garde-fous de date et membres non actifs (B44 à B47) : textes avec date dans lib/periodes
   | 'DATE_DEBUT_PASSEE' | 'TOUR_NON_COMMENCE' | 'CLOTURE_FINALE_PREMATUREE' | 'MEMBRE_INACTIF'
   // Retraits d'une épargne et répartition finale (B42, B51) : textes avec montants dans lib/retraits
   | 'RETRAIT_SOLDE_INSUFFISANT' | 'RETRAIT_COTISATIONS_EN_ATTENTE' | 'RETRAIT_INTERDIT' | 'MEMBRE_SOLDE'
-  | 'RETRAIT_NON_ANNULABLE' | 'RETRAIT_NON_DISPONIBLE' | 'DISTRIBUTION_NON_FAITE'
+  | 'RETRAIT_NON_ANNULABLE' | 'RETRAIT_NON_DISPONIBLE' | 'DISTRIBUTION_NON_FAITE' | 'REGLE_RETRAIT_NON_MODIFIABLE'
+  | 'RETRAIT_DEJA_EN_COURS' | 'RETRAIT_NOT_PENDING'
+  // Reprise d'une épargne commencée sur un cahier (B41)
+  | 'REPRISE_NON_AUTORISEE' | 'REPRISE_FIGEE' | 'REPRISE_DATE_INVALIDE' | 'TOUR_DE_REPRISE'
   // Commissions (B30)
   | 'COMMISSION_ALREADY_EXISTS' | 'COMMISSION_PERCENTAGE_TOO_HIGH'
   // Clôture de tontine (B33 / TERMINEE)
@@ -127,8 +130,14 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   REGULARISATION_IMPOSSIBLE: 'Ce retard ne peut pas être payé ici. Contactez votre gestionnaire.',
   REMISE_JACKPOT_INCOMPLETE: 'Le jackpot n’est pas complet : attendez les retardataires ou choisissez une autre option.',
   MODE_REMISE_INDISPONIBLE: 'Cette option de remise n’est pas possible pour ce tour.',
+  REMISE_AUTOMATIQUE_NON_DISPONIBLE: 'La remise automatique n’existe que pour une tontine « chacun son tour ».',
   COMMISSION_ALREADY_EXISTS: 'Cette commission existe déjà.',
   COMMISSION_PERCENTAGE_TOO_HIGH: 'La commission ne peut pas dépasser 100 %.',
+  // Règle de retrait fixée au démarrage (B56)
+  REGLE_RETRAIT_NON_MODIFIABLE: 'La règle de retrait est fixée au démarrage de l’épargne : elle ne peut plus changer.',
+  // Demandes de retrait (B42 lot 2) ; les autres codes de retrait ont leur texte dans lib/retraits
+  RETRAIT_DEJA_EN_COURS: 'Vous avez déjà une demande de retrait en cours.',
+  RETRAIT_NOT_PENDING: 'Cette demande a déjà été traitée : la liste est à jour.',
   DESIGNATION_EN_ATTENTE: 'Désignez d’abord le gagnant du tour précédent.',
   NO_CYCLE_IN_PROGRESS: "Le tour n'est pas en cours.",
   AMOUNT_BELOW_MINIMUM: 'Montant inférieur au minimum.',
@@ -137,6 +146,11 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   COTISATION_NOT_PENDING: 'Ce paiement a déjà été traité.',
   CYCLE_ALREADY_IN_PROGRESS: "Un tour est déjà en cours : clôturez-le d'abord.",
   CODE_LIST_SYSTEM_VALUE: 'Valeur système : suppression impossible.',
+  // Reprise du cahier (B41)
+  REPRISE_NON_AUTORISEE: 'La reprise du cahier n’existe que pour une épargne en cours.',
+  REPRISE_FIGEE: 'La reprise du cahier est figée : les soldes ne sont plus modifiables.',
+  REPRISE_DATE_INVALIDE: 'La date du cahier doit être antérieure à la date de début de l’épargne.',
+  TOUR_DE_REPRISE: 'Aucun paiement sur la reprise du cahier : choisissez une période de l’épargne.',
   // Clôture tontine
   TONTINE_NON_CLOTURABLE: "Cette tontine ne peut pas être clôturée pour le moment.",
   TONTINE_CLOTURE_A_CONFIRMER: "Des points restent en suspens. Vérifiez et confirmez la clôture.",

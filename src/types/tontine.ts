@@ -12,6 +12,22 @@ export type RythmeUnite = 'JOUR' | 'SEMAINE' | 'MOIS'
 export type DeclenchementJackpot = 'FIN_DU_TOUR' | 'TOUS_PAYES'
 /** Que faire quand il manque de l'argent au moment de remettre le jackpot */
 export type ModeRemise = 'ATTENDRE' | 'DISPONIBLE' | 'AVANCE_COMMISSION' | 'AVANCE_GESTIONNAIRE' | 'CAISSE'
+/**
+ * Ouverture des tours (B33 lot 3) : A_LA_DATE = chaque tour s'ouvre à sa date, remis ou non le précédent
+ * (défaut d'une nouvelle tontine) ; A_LA_REMISE = le tour suivant s'ouvre à la remise du précédent.
+ */
+export type OuvertureTours = 'A_LA_REMISE' | 'A_LA_DATE'
+
+/** PATCH /v1/tontines/{id}/reglages : champ absent = inchangé (tontine non terminée) */
+export interface ModifierReglagesRequest {
+  /** Rotative : option de remise par défaut */
+  modeRemise?: ModeRemise
+  /** Événementielle : retraits avant la fin */
+  regleRetrait?: 'LIBRE' | 'INTERDIT'
+  ouvertureTours?: OuvertureTours
+  /** Rotative : remise automatique à l'échéance, avec l'option par défaut */
+  remiseAutomatique?: boolean
+}
 
 export interface RappelsEcheance {
   /** Rappel la veille à 18h00 */
@@ -48,6 +64,14 @@ export interface Tontine extends RythmeTontine {
   modeRemise?: ModeRemise | null
   /** Retraits avant la fin (B42) : LIBRE ou INTERDIT ; une rotative est toujours INTERDIT */
   regleRetrait?: 'LIBRE' | 'INTERDIT' | null
+  /** B41 : début du cahier quand l'épargne a commencé avant l'application (AAAA-MM-JJ) */
+  dateDebutReelle?: string | null
+  /** B41 : soldes de départ figés (plus modifiables) */
+  repriseFigee?: boolean | null
+  /** B33 lot 3 : les tontines existantes sont A_LA_REMISE, les nouvelles A_LA_DATE par défaut */
+  ouvertureTours?: OuvertureTours | null
+  /** B33 lot 3, rotative : remise automatique à l'échéance (défaut false) */
+  remiseAutomatique?: boolean | null
   /** null pour EVENEMENTIELLE */
   ordreBeneficiaire?: string | null
   /** null pour EVENEMENTIELLE */
@@ -91,6 +115,10 @@ export interface CreateTontineRequest {
   cotisationsParTour?: number
   declenchementJackpot?: DeclenchementJackpot
   modeRemise?: ModeRemise
+  /** B33 lot 3 : absent = A_LA_DATE (défaut du backend) */
+  ouvertureTours?: OuvertureTours
+  /** B33 lot 3, rotative : absent = false (défaut du backend) */
+  remiseAutomatique?: boolean
   /** B30 : commissions enregistrées avec la tontine (tout ou rien) */
   commissions?: CreateCommissionRequest[]
   ordreBeneficiaire?: string
@@ -102,6 +130,8 @@ export interface CreateTontineRequest {
   nomEvenement?: string
   montantLibre?: boolean
   montantMinimum?: number
+  /** B56 : retraits avant la fin, convenus à la création (absent = LIBRE, défaut du backend ; ignoré en rotative) */
+  regleRetrait?: 'LIBRE' | 'INTERDIT'
 }
 
 // ─── Requête mise à jour ──────────────────────────────────────────────────────

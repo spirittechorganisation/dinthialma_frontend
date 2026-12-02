@@ -25,6 +25,8 @@ import { ActionCard, ActionCardSkeleton } from '@/components/home/ActionCard'
 import { ServiceGrid, type ServiceItem } from '@/components/home/ServiceGrid'
 import { ActivityFeed } from '@/components/home/ActivityFeed'
 import { HomeDesktop } from '@/components/home/HomeDesktop'
+import { totalAValider } from '@/lib/gestion'
+import { ToursARemettre } from '@/components/gestion/ToursARemettre'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { TontinePickerSheet, MontantsSheet, PlusSheet, dueDetail, type PlusItem } from '@/components/home/HomeSheets'
 import { formatF, safeGet } from '@/lib/format'
@@ -122,7 +124,8 @@ export function HomePage() {
   }, [mode, tontineId, gestion.data, gestion.isLoading, cotisant.data, cotisant.isLoading, roles.cotise, roles.isLoading])
 
   // Pastilles de la bascule : ce qui attend dans l'autre mode
-  const aValiderTotal = (gestion.data?.totalCotisationsEnAttente ?? 0) + (gestion.data?.totalDemandesEnAttente ?? 0)
+  // FR35 : paiements, demandes d'adhésion et demandes de retrait
+  const aValiderTotal = totalAValider(gestion.data)
   const aPayerTotal = cotisant.data?.aPayer.length ?? 0
 
   // ─── Carte d'action (une seule, la plus urgente) ─────────────────────────
@@ -169,6 +172,20 @@ export function HomePage() {
         <ActionCard
           icon={<UserPlus size={22} />} tone="urgent"
           title={`${demandes} demande${demandes > 1 ? 's' : ''} d'adhésion`}
+          subtitle={cible.length === 1 ? cible[0].nom : `${cible.length} tontines`}
+          actionLabel="Voir"
+          onAction={() => navigate(cible.length === 1 ? `/a-valider?tontine=${cible[0].tontineId}` : '/a-valider')}
+          disabled={!online} disabledReason={offlineReason}
+        />
+      )
+    } else if (lignes.some((t) => t.retraitsEnAttente > 0)) {
+      // FR35 : demandes de retrait d'épargne à traiter
+      const cible = lignes.filter((t) => t.retraitsEnAttente > 0)
+      const n = cible.reduce((s, t) => s + t.retraitsEnAttente, 0)
+      actionCard = (
+        <ActionCard
+          icon={<Wallet size={22} />} tone="urgent"
+          title={`${n} demande${n > 1 ? 's' : ''} de retrait`}
           subtitle={cible.length === 1 ? cible[0].nom : `${cible.length} tontines`}
           actionLabel="Voir"
           onAction={() => navigate(cible.length === 1 ? `/a-valider?tontine=${cible[0].tontineId}` : '/a-valider')}
@@ -397,6 +414,10 @@ export function HomePage() {
               onShare={mode === 'GERE' ? () => navigate(tontineQr ? `/partager?tontine=${tontineQr.id}` : '/partager') : undefined}
             />
             {actionCard}
+            {/* FR33 : tours précédents restés ouverts (ouverture à la date), accès direct à la remise */}
+            {mode === 'GERE' && !nouvelInscrit && (
+              <ToursARemettre lignes={(gestion.data?.tontines ?? []).filter((t) => !tontineId || t.tontineId === tontineId)} />
+            )}
             <ServiceGrid items={services} />
           </div>
         </div>
