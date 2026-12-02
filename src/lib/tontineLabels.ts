@@ -235,5 +235,12 @@ export const modeRemiseLabel = (m: ModeRemise | null | undefined) =>
 /** Valeurs de repli si les listes de valeurs (référentiels) ne répondent pas */
 export const FREQUENCES_DEFAUT = ['JOURNALIERE', 'HEBDOMADAIRE', 'BIMENSUEL', 'MENSUEL', 'TRIMESTRIEL']
 export const ORDRES_DEFAUT = ['ROTATION', 'ALEATOIRE', 'MANUEL']
-export const ORDRE_LABEL: Record<string, string> = { ROTATION: 'Ordre fixe', ALEATOIRE: 'Tirage au sort', MANUEL: 'Je choisis' }
+export const ORDRE_LABEL: Record<string, string> = { ROTATION: 'Ordre fixe', ALEATOIRE: 'Tirage au sort', MANUEL: 'Je choisis', HYBRIDE: 'Mixte' }
+/** FR38 — Explication de chaque ordre des gagnants (HYBRIDE : au choix du gestionnaire à chaque tour, tirage ou choix) */
+export const ORDRE_DETAIL: Record<string, string> = {
+  ROTATION: 'Chacun son tour, dans l’ordre des membres.',
+  ALEATOIRE: 'L’app tire au sort à chaque tour.',
+  MANUEL: 'Vous désignez le gagnant à chaque tour.',
+  HYBRIDE: 'À chaque tour, vous choisissez : tirage ou votre choix.',
+}
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

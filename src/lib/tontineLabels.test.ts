@@ -340,8 +340,8 @@ describe('constantes', () => {
   it('MODES_REMISE contient 4 options', () => {
     expect(MODES_REMISE.length).toBe(4)
   })
-  it('ORDRE_LABEL contient ROTATION, ALEATOIRE, MANUEL', () => {
-    expect(Object.keys(ORDRE_LABEL).sort()).toEqual(['ALEATOIRE', 'MANUEL', 'ROTATION'])
+  it('ORDRE_LABEL contient ROTATION, ALEATOIRE, MANUEL, HYBRIDE (« Mixte », FR38)', () => {
+    expect(Object.keys(ORDRE_LABEL).sort()).toEqual(['ALEATOIRE', 'HYBRIDE', 'MANUEL', 'ROTATION'])
   })
   it('JOURS_SEMAINE contient 7 jours', () => {
     expect(JOURS_SEMAINE.length).toBe(7)
