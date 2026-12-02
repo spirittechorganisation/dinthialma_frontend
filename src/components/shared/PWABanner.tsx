@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import { usePWA } from '@/hooks/usePWA'
 import { X, Download, Share, RefreshCw } from 'lucide-react'
 
@@ -6,6 +7,10 @@ export function PWABanner() {
     canInstall, isIOS, showIOSBanner, triggerInstall, dismissIOSBanner,
     miseAJourDisponible, appliquerMiseAJour,
   } = usePWA()
+  const { pathname } = useLocation()
+
+  // FR38 : rien pendant l'assistant de création (écrans sans défilement ; recharger effacerait la saisie)
+  if (pathname.startsWith('/creer')) return null
 
   // ─── Priorité 1 : mise à jour disponible ─────────────────────────────────
   // Affiché dès qu'un nouveau build est prêt, même si l'app est installée.

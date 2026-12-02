@@ -2,11 +2,12 @@
  * FR33 — Création : ouverture des tours (défaut A_LA_DATE) et remise automatique (rotative, défaut non).
  * Les valeurs par défaut du backend ne sont pas envoyées (corps inchangé, voir les tests [caractérisation]) ;
  * seul un choix différent part dans `POST /v1/tontines`.
- * Épargne : plus de choix depuis FR37, `ouvertureTours` n'est jamais envoyé ; voir CreerTontinePage.fr37.test.tsx
- * (les deux tests épargne d'ici y ont été remplacés).
+ * Épargne : plus de choix depuis FR37, `ouvertureTours` n'est jamais envoyé ; voir CreerTontinePage.fr37.test.tsx.
+ * FR38 : les deux réglages sont sur les écrans « Personnaliser » (« Comment s'ouvrent les tours ? », puis
+ * « Quand remettre le jackpot ? »).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, within, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { Routes, Route } from 'react-router-dom'
 import { http } from 'msw'
 import { API, ok } from '@/test/msw/api'
@@ -14,13 +15,14 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
 import { creerJwt } from '@/test/auth'
 import { uneTontine } from '@/test/factories/tontine'
+import { choisir, choisirObjectif, continuer, principal } from '@/test/pilotes/creation'
 import { UserRole } from '@/types/common'
 import { CreerTontinePage } from './CreerTontinePage'
 
 type Corps = Record<string, unknown>
 
-const A_LA_DATE = 'Chaque tour s’ouvre à sa date, même si le précédent n’est pas remis'
-const A_LA_REMISE = 'Le tour suivant s’ouvre quand le précédent est remis'
+const A_LA_DATE = 'Tout seuls, à leur date'
+const A_LA_REMISE = 'Tout seuls, après la remise'
 const REMISE_AUTO = 'Remettre le jackpot automatiquement à l’échéance, avec l’option de remise par défaut'
 
 function creation() {
@@ -43,18 +45,21 @@ function afficher() {
 }
 
 type User = ReturnType<typeof afficher>['user']
-const principal = (nom: string) => screen.getAllByRole('button', { name: nom })[0]
 
-/** Rotative jusqu'à l'étape 3, options ouvertes */
-async function optionsRotative(user: User) {
-  await user.click(screen.getByRole('radio', { name: 'Tontine classique' }))
-  await user.click(principal('Continuer'))
-  await user.click(principal('Continuer'))
-  await user.click(screen.getByRole('button', { name: 'Plus d\'options' }))
+/** Rotative jusqu'à « Comment s'ouvrent les tours ? » (« Personnaliser ») */
+async function ouvertureRotative(user: User) {
+  await choisirObjectif(user, 'Tontine classique')
+  await continuer(user) // montant et rythme
+  await continuer(user) // membres et calendrier
+  await choisir(user, 'Réglages des tours', 'Personnaliser')
+  await continuer(user) // jackpot
+  await continuer(user) // gagnants
 }
 
+/** De « Quand remettre le jackpot ? » à la création */
 async function creer(user: User) {
-  while (!screen.queryByRole('heading', { name: 'Récapitulatif' })) await user.click(principal('Continuer'))
+  await continuer(user) // remise
+  await continuer(user) // commission
   await user.click(principal('Créer la tontine'))
   await screen.findByText('Tontine créée ✓')
 }
@@ -73,10 +78,10 @@ describe('FR33 CreerTontinePage — rotative', () => {
   it('par défaut : chaque tour s’ouvre à sa date, pas de remise automatique, rien de plus dans le corps', async () => {
     const { envois } = creation()
     const { user } = afficher()
-    await optionsRotative(user)
+    await ouvertureRotative(user)
 
-    const groupe = screen.getByRole('radiogroup', { name: 'Ouverture des tours' })
-    expect(within(groupe).getByRole('radio', { name: A_LA_DATE })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: A_LA_DATE })).toHaveAttribute('aria-checked', 'true')
+    await continuer(user)
     expect(screen.getByRole('switch', { name: REMISE_AUTO })).toHaveAttribute('aria-checked', 'false')
     await creer(user)
 
@@ -88,9 +93,10 @@ describe('FR33 CreerTontinePage — rotative', () => {
   it('choix différents : ouvertureTours A_LA_REMISE et remiseAutomatique true envoyés', async () => {
     const { envois } = creation()
     const { user } = afficher()
-    await optionsRotative(user)
+    await ouvertureRotative(user)
 
     await user.click(screen.getByRole('radio', { name: A_LA_REMISE }))
+    await continuer(user)
     await user.click(screen.getByRole('switch', { name: REMISE_AUTO }))
     expect(screen.getByRole('switch', { name: REMISE_AUTO })).toHaveAttribute('aria-checked', 'true')
     await creer(user)

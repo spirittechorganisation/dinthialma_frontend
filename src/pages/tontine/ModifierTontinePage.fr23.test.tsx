@@ -3,6 +3,8 @@
  *
  * Arrivée depuis un lancement refusé (?champ=dateDebut), date passée signalée avant d'envoyer,
  * refus DATE_DEBUT_PASSEE affiché sur le champ date.
+ * FR38 : la date de début est dans la tuile « Calendrier » ; « Valider » revient aux tuiles, « Enregistrer » envoie.
+ * Une date refusée rouvre directement le calendrier.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, fireEvent } from '@testing-library/react'
@@ -72,6 +74,7 @@ describe('FR23 ModifierTontinePage — date de début', () => {
 
     fireEvent.change(debut(), { target: { value: '2026-11-22' } })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
     await user.click(screen.getByRole('button', { name: /Enregistrer/ }))
     expect(await screen.findByText('Réglages')).toBeInTheDocument()
     expect(envois[0]).toMatchObject({ dateDebut: '2026-11-22' })
@@ -81,7 +84,9 @@ describe('FR23 ModifierTontinePage — date de début', () => {
     brouillon(() => erreur(400, 'DATE_DEBUT_PASSEE', 'La date de début (22/11/2026) est passée'))
     const { user } = afficher()
 
-    fireEvent.change(await screen.findByLabelText('Début'), { target: { value: '2026-11-22' } })
+    await user.click(await screen.findByRole('button', { name: 'Modifier : Calendrier' }))
+    fireEvent.change(screen.getByLabelText('Début'), { target: { value: '2026-11-22' } })
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
     await user.click(screen.getByRole('button', { name: /Enregistrer/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('La date de début est passée : choisissez aujourd’hui ou une date future.')

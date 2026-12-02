@@ -1,7 +1,8 @@
 /**
  * FR36 — Règle de retrait choisie à la création (B56, `CreateTontineRequest.regleRetrait`) :
- * épargne, à l'étape des règles, « Les membres peuvent-ils retirer leur argent avant la fin ? » Oui (LIBRE, défaut) / Non (INTERDIT).
+ * épargne, « Retirer avant la fin ? » Oui (LIBRE, défaut) / Non (INTERDIT).
  * Le défaut du backend (LIBRE) n'est pas envoyé (corps inchangé, voir les tests [caractérisation]) ; jamais en rotative.
+ * FR38 : la question est sur l'écran « Jusqu'à quand ? » (dates et limite de paiement), texte raccourci.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, waitFor, within, fireEvent } from '@testing-library/react'
@@ -12,6 +13,7 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
 import { creerJwt } from '@/test/auth'
 import { uneTontine } from '@/test/factories/tontine'
+import { choisirObjectif, continuer, principal } from '@/test/pilotes/creation'
 import { UserRole } from '@/types/common'
 import { CreerTontinePage } from './CreerTontinePage'
 
@@ -38,16 +40,18 @@ function afficher() {
 }
 
 type User = ReturnType<typeof afficher>['user']
-const principal = (nom: string) => screen.getAllByRole('button', { name: nom })[0]
 
+/** Épargne « Mariage » jusqu'à l'écran « Jusqu'à quand ? », date de l'événement saisie */
 async function epargne(user: User) {
-  await user.click(screen.getByRole('radio', { name: 'Mariage' }))
-  await user.click(principal('Continuer'))
+  await choisirObjectif(user, 'Mariage')
+  await continuer(user)
   fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2027-06-15' } })
 }
 
+/** De « Jusqu'à quand ? » à la création */
 async function creer(user: User) {
-  while (!screen.queryByRole('heading', { name: 'Récapitulatif' })) await user.click(principal('Continuer'))
+  await continuer(user) // jusqu'à quand
+  await continuer(user) // commission
   await user.click(principal('Créer la tontine'))
   await screen.findByText('Tontine créée ✓')
 }
@@ -68,7 +72,7 @@ describe('FR36 CreerTontinePage — règle de retrait', () => {
 
     const groupe = screen.getByRole('radiogroup', { name: QUESTION })
     expect(within(groupe).getByRole('radio', { name: 'Oui' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('Convenue avec les membres : elle ne pourra plus changer une fois l’épargne démarrée.')).toBeInTheDocument()
+    expect(screen.getByText(/Fixée au démarrage\./)).toBeInTheDocument()
     await creer(user)
 
     await waitFor(() => expect(envois).toHaveLength(1))
@@ -81,7 +85,7 @@ describe('FR36 CreerTontinePage — règle de retrait', () => {
     await epargne(user)
 
     await user.click(within(screen.getByRole('radiogroup', { name: QUESTION })).getByRole('radio', { name: 'Non' }))
-    expect(screen.getByText('Personne ne retire avant la fin : chacun récupère tout ce qu’il a cotisé à la répartition finale.')).toBeInTheDocument()
+    expect(screen.getByText(/Chacun récupère tout à la répartition finale\./)).toBeInTheDocument()
     await creer(user)
 
     await waitFor(() => expect(envois).toHaveLength(1))
@@ -90,11 +94,12 @@ describe('FR36 CreerTontinePage — règle de retrait', () => {
 
   it('rotative : question non posée', async () => {
     const { user } = afficher()
-    await user.click(screen.getByRole('radio', { name: 'Tontine classique' }))
-    await user.click(principal('Continuer'))
+    await choisirObjectif(user, 'Tontine classique')
 
     expect(screen.queryByRole('radiogroup', { name: QUESTION })).not.toBeInTheDocument()
-    await user.click(principal('Continuer'))
+    await continuer(user)
+    expect(screen.queryByRole('radiogroup', { name: QUESTION })).not.toBeInTheDocument()
+    await continuer(user)
     expect(screen.queryByRole('radiogroup', { name: QUESTION })).not.toBeInTheDocument()
   })
 })
