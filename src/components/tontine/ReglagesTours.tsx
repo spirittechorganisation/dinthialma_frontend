@@ -1,17 +1,17 @@
 /**
- * FR33 — Réglages des tours (B33 lot 3), partagés par la création et les Réglages :
+ * FR33 — Réglages des tours d'une rotative (B33 lot 3), partagés par la création et les Réglages
+ * (FR37 : l'épargne n'a plus ce choix, voir ReglagesTontinePage › SectionOuvertureEpargne) :
  * - ouverture des tours : A_LA_DATE (chaque tour à sa date) ou A_LA_REMISE (à la remise du précédent) ;
  * - remise automatique à l'échéance (rotative seulement), avec l'option de remise par défaut.
  */
 import { clsx } from 'clsx'
 import { CheckCircle2, Circle } from 'lucide-react'
-import { LIBELLE_REMISE_AUTOMATIQUE, OUVERTURES_TOURS, PRECISION_OUVERTURE_EPARGNE } from '@/lib/tontineLabels'
+import { LIBELLE_REMISE_AUTOMATIQUE, OUVERTURES_TOURS } from '@/lib/tontineLabels'
 import type { OuvertureTours } from '@/types/tontine'
 
-export function ChoixOuvertureTours({ value, onChange, isEvent, disabled = false }: {
+export function ChoixOuvertureTours({ value, onChange, disabled = false }: {
   value: OuvertureTours
   onChange: (v: OuvertureTours) => void
-  isEvent: boolean
   disabled?: boolean
 }) {
   return (
@@ -37,7 +37,6 @@ export function ChoixOuvertureTours({ value, onChange, isEvent, disabled = false
           )
         })}
       </div>
-      {isEvent && value === 'A_LA_DATE' && <p className="pt-1 text-sm text-neutral-500">{PRECISION_OUVERTURE_EPARGNE}</p>}
     </div>
   )
 }

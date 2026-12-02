@@ -1,6 +1,8 @@
 /**
  * FR33 — Réglages des tours (B33 lot 3) : ouverture des tours (A_LA_DATE / A_LA_REMISE) et remise automatique
  * (rotative), modifiables dans les deux sens tant que la tontine n'est pas terminée (PATCH /reglages).
+ * Épargne : plus de choix depuis FR37 (ligne d'information ou passage définitif à l'ouverture automatique),
+ * voir ReglagesTontinePage.fr37.test.tsx (les deux tests épargne d'ici y ont été remplacés).
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
@@ -12,7 +14,7 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
 import { uneTontine } from '@/test/factories/tontine'
 import { TontineStatut } from '@/types/common'
-import { TontineType, type Tontine } from '@/types/tontine'
+import type { Tontine } from '@/types/tontine'
 import { ReglagesTontinePage } from './ReglagesTontinePage'
 
 const A_LA_DATE = 'Chaque tour s’ouvre à sa date, même si le précédent n’est pas remis'
@@ -77,13 +79,6 @@ describe('FR33 ReglagesTontinePage — ouverture des tours', () => {
     expect(screen.queryByText(/la répartition finale reste manuelle/)).not.toBeInTheDocument()
   })
 
-  it('épargne en A_LA_DATE : précise que l’app ouvre chaque période et que la répartition reste manuelle', async () => {
-    afficher({ tontineType: TontineType.EVENEMENTIELLE, ouvertureTours: 'A_LA_DATE' })
-
-    await screen.findByRole('radiogroup', { name: 'Ouverture des tours' })
-    expect(screen.getByText('L’app ouvre chaque jour (ou chaque période) toute seule ; la répartition finale reste manuelle')).toBeInTheDocument()
-  })
-
   it('tontine terminée : rien à régler', async () => {
     afficher({ statut: TontineStatut.TERMINEE })
 
@@ -123,13 +118,6 @@ describe('FR33 ReglagesTontinePage — remise automatique', () => {
 
     await waitFor(() => expect(envois).toEqual([{ remiseAutomatique: false }]))
     expect(await screen.findByText('Remise automatique désactivée')).toBeInTheDocument()
-  })
-
-  it('épargne : pas d’interrupteur de remise automatique', async () => {
-    afficher({ tontineType: TontineType.EVENEMENTIELLE })
-
-    await screen.findByRole('radiogroup', { name: 'Ouverture des tours' })
-    expect(screen.queryByRole('switch', { name: REMISE_AUTO })).not.toBeInTheDocument()
   })
 
   it('refus REMISE_AUTOMATIQUE_NON_DISPONIBLE : texte de la table des codes, interrupteur inchangé', async () => {

@@ -253,8 +253,9 @@ export function CreerTontinePage() {
     if (commissionType) {
       payload.commissions = [{ type: commissionType, valeur: Number(commissionValeur.replace(',', '.')) }]
     }
-    // Défaut du backend (A_LA_DATE, sans remise automatique) : rien à envoyer
-    if (ouverture !== 'A_LA_DATE') payload.ouvertureTours = ouverture
+    // Défaut du backend (A_LA_DATE, sans remise automatique) : rien à envoyer.
+    // FR37 : jamais pour une épargne (pas de choix ; un choix fait en rotative avant de changer de type est ignoré)
+    if (!isEvent && ouverture !== 'A_LA_DATE') payload.ouvertureTours = ouverture
     if (isEvent) {
       payload.dateEcheance = dateEvenement
       payload.nomEvenement = nom.trim()
@@ -505,20 +506,6 @@ export function CreerTontinePage() {
                 <p className="mt-1 text-xs text-neutral-500">Convenue avec les membres : elle ne pourra plus changer une fois l’épargne démarrée.</p>
               </section>
             )}
-
-            {isEvent && (
-              <section className="bg-white rounded-3xl shadow-sm">
-                <button onClick={() => setOptionsOpen((v) => !v)} aria-expanded={optionsOpen} className="w-full h-14 px-4 flex items-center justify-between text-left font-medium text-neutral-800">
-                  Plus d'options <ChevronDown size={18} className={optionsOpen ? 'rotate-180 transition' : 'transition'} />
-                </button>
-                {optionsOpen && (
-                  <div className="px-4 pb-4">
-                    <p className="text-sm font-semibold text-neutral-700">Ouverture des périodes</p>
-                    <ChoixOuvertureTours value={ouverture} onChange={setOuverture} isEvent />
-                  </div>
-                )}
-              </section>
-            )}
           </div>
         )}
 
@@ -595,7 +582,7 @@ export function CreerTontinePage() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-neutral-700">Ouverture des tours</p>
-                    <ChoixOuvertureTours value={ouverture} onChange={setOuverture} isEvent={false} />
+                    <ChoixOuvertureTours value={ouverture} onChange={setOuverture} />
                     <InterrupteurRemiseAuto value={remiseAuto} onChange={setRemiseAuto} />
                   </div>
                   <label className="block">

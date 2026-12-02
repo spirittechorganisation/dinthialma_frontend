@@ -214,13 +214,18 @@ export const MODES_REMISE: { value: ModeRemise; label: string; detail: string }[
   { value: 'AVANCE_GESTIONNAIRE', label: 'Avancer de ma poche', detail: 'Le gagnant reçoit tout ; les retards vous remboursent ensuite.' },
 ]
 
-/** Ouverture des tours (B33 lot 3), dans l'ordre affiché */
+/** Ouverture des tours d'une rotative (B33 lot 3), dans l'ordre affiché ; l'épargne n'a pas ce choix (FR37) */
 export const OUVERTURES_TOURS: { value: OuvertureTours; label: string }[] = [
   { value: 'A_LA_DATE', label: 'Chaque tour s’ouvre à sa date, même si le précédent n’est pas remis' },
   { value: 'A_LA_REMISE', label: 'Le tour suivant s’ouvre quand le précédent est remis' },
 ]
-/** Épargne en A_LA_DATE : l'app ouvre les périodes, jamais la répartition finale (irréversible) */
-export const PRECISION_OUVERTURE_EPARGNE = 'L’app ouvre chaque jour (ou chaque période) toute seule ; la répartition finale reste manuelle'
+/** FR37 — Épargne en ouverture automatique (A_LA_DATE) : l'app ouvre les périodes, jamais la répartition finale */
+export const OUVERTURE_EPARGNE_AUTO = 'Chaque période s’ouvre toute seule à sa date ; la répartition finale reste manuelle.'
+/** FR37 — Épargne encore en ouverture manuelle (A_LA_REMISE, créée avant B33 lot 3) */
+export const OUVERTURE_EPARGNE_MANUELLE = 'Vous clôturez chaque période vous-même pour ouvrir la suivante.'
+/** FR37 — Confirmation obligatoire du passage, définitif, à l'ouverture automatique */
+export const CONFIRMATION_OUVERTURE_EPARGNE =
+  'Les périodes passées encore ouvertes seront clôturées, et chaque nouvelle période s’ouvrira toute seule à sa date. Aucun argent n’est déplacé. La répartition finale reste manuelle. Ce choix est définitif.'
 /** Rotative : remise automatique à l'échéance (B33 lot 3) */
 export const LIBELLE_REMISE_AUTOMATIQUE = 'Remettre le jackpot automatiquement à l’échéance, avec l’option de remise par défaut'
 
