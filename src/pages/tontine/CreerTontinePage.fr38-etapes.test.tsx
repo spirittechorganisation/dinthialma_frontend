@@ -11,7 +11,7 @@ import { http } from 'msw'
 import { API, ok } from '@/test/msw/api'
 import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
-import { choisir, choisirJourLimite, choisirObjectif, continuer, principal, saisirPave, titreEcran } from '@/test/pilotes/creation'
+import { choisir, choisirJourLimite, choisirObjectif, continuer, passerMoyens, principal, saisirPave, titreEcran } from '@/test/pilotes/creation'
 import { CreerTontinePage } from './CreerTontinePage'
 
 function afficher() {
@@ -59,7 +59,7 @@ describe('FR38 — objectif en deux écrans', () => {
     const { user } = afficher()
 
     expect(titreEcran()).toBe('Pour quoi cotisez-vous ?')
-    expect(etape()).toBe('Étape 1 sur 7')
+    expect(etape()).toBe('Étape 1 sur 9') // FR39 : deux écrans de moyens de paiement
     const groupe = within(screen.getByRole('radiogroup', { name: 'Pour quoi cotisez-vous ?' }))
     expect(groupe.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Entre proches', 'Pour un événement', 'Pour un projet', 'Autre chose'])
     expect(principal('Continuer')).toBeDisabled()
@@ -96,7 +96,7 @@ describe('FR38 — objectif en deux écrans', () => {
     expect(within(screen.getByRole('radiogroup', { name: 'Type' })).getAllByRole('radio').map((r) => r.getAttribute('aria-label')))
       .toEqual(['Chacun son tour', 'Pour un événement'])
     await choisir(user, 'Type', 'Pour un événement')
-    expect(etape()).toBe('Étape 2 sur 6')
+    expect(etape()).toBe('Étape 2 sur 8') // FR39 : deux écrans de moyens de paiement
   })
 
   it('« Retour » sur le premier écran quitte l’assistant', async () => {
@@ -122,7 +122,7 @@ describe('FR38 — combien et à quel rythme ?', () => {
     await choisirObjectif(user, 'Tontine classique')
 
     expect(titreEcran()).toBe('Combien et à quel rythme ?')
-    expect(etape()).toBe('Étape 3 sur 7')
+    expect(etape()).toBe('Étape 3 sur 9') // FR39 : deux écrans de moyens de paiement
     expect(screen.getByLabelText('Pavé numérique')).toBeInTheDocument()
     const rythme = within(screen.getByRole('radiogroup', { name: 'Rythme des cotisations' }))
     expect(rythme.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Jour', 'Semaine', 'Mois', 'Autre'])
@@ -234,7 +234,7 @@ describe('FR38 — calendrier', () => {
     await continuer(user)
 
     expect(titreEcran()).toBe('Jusqu’à quand ?')
-    expect(etape()).toBe('Étape 4 sur 6')
+    expect(etape()).toBe('Étape 4 sur 8') // FR39 : deux écrans de moyens de paiement
     expect(screen.getByLabelText('Début')).toHaveValue('2026-11-20')
     expect(screen.getByRole('radiogroup', { name: 'Heure limite de paiement' })).toBeInTheDocument()
     expect(within(screen.getByRole('radiogroup', { name: 'Les membres peuvent-ils retirer leur argent avant la fin ?' })).getByRole('radio', { name: 'Oui' }))
@@ -257,7 +257,7 @@ describe('FR38 — jackpot et réglages des tours', () => {
     await jusquAuJackpot(user)
 
     expect(titreEcran()).toBe('Le jackpot')
-    expect(etape()).toBe('Étape 5 sur 7')
+    expect(etape()).toBe('Étape 5 sur 9') // FR39 : deux écrans de moyens de paiement
     expect(principale().getByText('50.000F')).toBeInTheDocument()
     expect(radio('Recommandés')).toHaveAttribute('aria-checked', 'true')
     await continuer(user)
@@ -268,7 +268,7 @@ describe('FR38 — jackpot et réglages des tours', () => {
     const { user } = afficher()
     await jusquAuJackpot(user)
     await choisir(user, 'Réglages des tours', 'Personnaliser')
-    expect(etape()).toBe('Étape 5 sur 10')
+    expect(etape()).toBe('Étape 5 sur 12') // FR39 : deux écrans de moyens de paiement
     await continuer(user)
 
     expect(titreEcran()).toBe('Qui reçoit le jackpot ?')
@@ -290,7 +290,7 @@ describe('FR38 — jackpot et réglages des tours', () => {
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
     await continuer(user)
     expect(titreEcran()).toBe('Votre commission')
-    expect(etape()).toBe('Étape 9 sur 10')
+    expect(etape()).toBe('Étape 9 sur 12') // FR39 : deux écrans de moyens de paiement
   })
 
   it('revenir à « Recommandés » remet les réglages par défaut', async () => {
@@ -353,7 +353,7 @@ describe('FR38 — commission', () => {
     const { user } = afficher()
     await jusquALaCommission(user)
 
-    expect(etape()).toBe('Étape 6 sur 7')
+    expect(etape()).toBe('Étape 6 sur 9') // FR39 : deux écrans de moyens de paiement
     const cartes = within(screen.getByRole('radiogroup', { name: 'Commission du gestionnaire' }))
     expect(cartes.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Aucune', '% du jackpot', 'Frais fixes par tour', 'Frais d\'adhésion'])
     expect(cartes.getByRole('radio', { name: 'Aucune' })).toHaveAttribute('aria-checked', 'true')
@@ -369,7 +369,7 @@ describe('FR38 — commission', () => {
     await jusquALaCommission(user)
     await choisir(user, 'Commission du gestionnaire', '% du jackpot')
 
-    expect(etape()).toBe('Étape 6 sur 7')
+    expect(etape()).toBe('Étape 6 sur 9') // FR39 : deux écrans de moyens de paiement
     expect(radio('% du jackpot')).toHaveTextContent('% jackpot')
     const pave = within(screen.getByLabelText('Pavé numérique'))
     await user.click(pave.getByRole('button', { name: '2' }))
@@ -400,9 +400,10 @@ describe('FR38 — récapitulatif et nom', () => {
     await jusquAuJackpot(user)
     await continuer(user)
     await continuer(user)
+    await passerMoyens(user) // FR39
 
     expect(titreEcran()).toBe('Récapitulatif')
-    expect(etape()).toBe('Étape 7 sur 7')
+    expect(etape()).toBe('Étape 9 sur 9') // FR39 : deux écrans de moyens de paiement
     const regles = within(screen.getByRole('region', { name: 'Règles de la tontine' }))
     const tuile = (label: string) => regles.getByText(label).closest('div')!
     expect(tuile('Cotisation')).toHaveTextContent('5.000FChaque mois')
@@ -431,8 +432,9 @@ describe('FR38 — récapitulatif et nom', () => {
     await choisir(user, 'Les membres peuvent-ils retirer leur argent avant la fin ?', 'Non')
     await continuer(user)
     await continuer(user)
+    await passerMoyens(user) // FR39
 
-    expect(etape()).toBe('Étape 6 sur 6')
+    expect(etape()).toBe('Étape 8 sur 8') // FR39 : deux écrans de moyens de paiement
     const regles = within(screen.getByRole('region', { name: 'Règles de la tontine' }))
     const tuile = (label: string) => regles.getByText(label).closest('div')!
     await waitFor(() => expect(tuile('Jusqu’au')).toHaveTextContent('15 juin 20277 cotisations'))
@@ -446,6 +448,7 @@ describe('FR38 — récapitulatif et nom', () => {
     await jusquAuJackpot(user)
     await continuer(user)
     await continuer(user)
+    await passerMoyens(user) // FR39
     await user.clear(screen.getByRole('textbox', { name: 'Nom de la tontine' }))
     await user.type(screen.getByRole('textbox', { name: 'Nom de la tontine' }), 'A')
     await user.click(principal('Créer la tontine'))

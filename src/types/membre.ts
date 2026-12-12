@@ -1,4 +1,5 @@
 import { MembreStatut, UserInfo } from './common'
+import type { MoyenPaiement } from './paiement'
 
 // ─── Réponse membre ───────────────────────────────────────────────────────────
 export interface Membre {
@@ -14,6 +15,8 @@ export interface Membre {
   dateJackpot: string | null
   /** Date du retrait total de son épargne (B42) : membre « soldé », il ne cotise plus ; null sinon */
   soldeLe?: string | null
+  /** B57 : moyen de réception choisi ; absent = espèces si proposées, sinon le premier proposé */
+  moyenRemisePrefere?: MoyenPaiement | null
   createdAt: string
   updatedAt: string
 }

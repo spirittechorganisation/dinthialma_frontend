@@ -6,12 +6,14 @@
  * membres et jackpot, gagnants et remise. « Valider » revient aux tuiles, « Enregistrer » envoie le tout.
  * La requête et les contrôles sont ceux d'avant FR38. Le mode des tours (automatique / manuel) n'est pas modifiable
  * par l'API après création ; l'ouverture des tours et la remise automatique se règlent dans les Réglages.
+ * FR39 (B57) : tuiles « Paiement » et « Réception » (mêmes écrans que la création) ; moyens et numéros envoyés
+ * seulement s'ils changent.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { clsx } from 'clsx'
-import { CalendarDays, ChevronRight, PenLine, Trophy, Users, Wallet } from 'lucide-react'
+import { CalendarDays, ChevronRight, HandCoins, PenLine, Smartphone, Trophy, Users, Wallet } from 'lucide-react'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { Stepper } from '@/components/ui/Stepper'
 import { AmountPad, BigAmount } from '@/components/pay/AmountPad'
@@ -32,18 +34,28 @@ import { TontineType, type UpdateTontineRequest, type DeclenchementJackpot } fro
 import { CartesChoix } from './creation/CartesChoix'
 import { ChoixRythme } from './creation/ChoixRythme'
 import { LimitePaiement } from './creation/LimitePaiement'
+import { CartesMoyens } from '@/components/pay/CartesMoyens'
+import { NumeroModal } from '@/components/pay/NumeroModal'
+import { BoutonNumero } from '@/components/pay/BoutonNumero'
+import { useAuth } from '@/hooks/useAuth'
+import { listeMoyens, moyensAcceptes, moyensProposes, normaliserNumero } from '@/lib/moyensPaiement'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
+import { formatPhoneLocal } from '@/lib/phone'
+import type { MoyenPaiement } from '@/types/paiement'
 
 const champ = 'mt-1 w-full h-12 px-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600'
 const isoJour = (v: string | null | undefined) => (v ? v.slice(0, 10) : '')
 const DATE_PASSEE = 'La date de début est passée : choisissez aujourd’hui ou une date future.'
 
-type Section = 'nom' | 'montant' | 'quand' | 'jackpot' | 'gagnants'
+type Section = 'nom' | 'montant' | 'quand' | 'jackpot' | 'gagnants' | 'paiement' | 'reception'
 const TITRES: Record<Section, string> = {
   nom: 'Nom et description',
   montant: 'Combien et à quel rythme ?',
   quand: 'Calendrier',
   jackpot: 'Membres et jackpot',
   gagnants: 'Gagnants et remise',
+  paiement: 'Comment les membres paient ?',
+  reception: 'Comment reçoivent-ils l’argent ?',
 }
 
 export function ModifierTontinePage() {
@@ -60,7 +72,13 @@ export function ModifierTontinePage() {
     nom: '', description: '', montant: '', rythme: RYTHME_PAR_DEFAUT as Rythme, jour: '', heure: HEURE_ECHEANCE_DEFAUT, dateDebut: '',
     membres: 2, gagnants: 1, ordre: 'ROTATION', parTour: 1, declenchement: 'FIN_DU_TOUR' as DeclenchementJackpot,
     dateEvenement: '', montantLibre: false, minimum: '',
+    // FR39 (B57)
+    moyensPaiement: [] as MoyenPaiement[], moyensRemise: [] as MoyenPaiement[], numeroWave: '', numeroOrangeMoney: '',
   })
+  // FR39 : valeurs chargées, pour n'envoyer que ce qui change
+  const [initial, setInitial] = useState<{ moyensPaiement: MoyenPaiement[]; moyensRemise: MoyenPaiement[]; numeroWave: string; numeroOrangeMoney: string } | null>(null)
+  const [numeroEdite, setNumeroEdite] = useState<'WAVE' | 'ORANGE_MONEY' | null>(null)
+  const { user } = useAuth()
   const [pret, setPret] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Message sur le champ date : arrivée depuis un lancement refusé (DATE_DEBUT_PASSEE, B46) ou date passée
@@ -89,6 +107,14 @@ export function ModifierTontinePage() {
       dateEvenement: isoJour(t.dateEcheance),
       montantLibre: !!t.montantLibre,
       minimum: t.montantMinimum ? String(t.montantMinimum) : '',
+      moyensPaiement: moyensAcceptes(t),
+      moyensRemise: moyensProposes(t),
+      numeroWave: normaliserNumero(t.numeroWave ?? ''),
+      numeroOrangeMoney: normaliserNumero(t.numeroOrangeMoney ?? ''),
+    })
+    setInitial({
+      moyensPaiement: moyensAcceptes(t), moyensRemise: moyensProposes(t),
+      numeroWave: normaliserNumero(t.numeroWave ?? ''), numeroOrangeMoney: normaliserNumero(t.numeroOrangeMoney ?? ''),
     })
     setPret(true)
   }, [t, pret])
@@ -142,9 +168,13 @@ export function ModifierTontinePage() {
         return f.gagnants < 1 || f.gagnants >= f.membres ? 'Le nombre de gagnants doit être inférieur au nombre de membres.' : null
       case 'gagnants':
         return f.gagnants < 1 || f.gagnants >= f.membres ? 'Le nombre de gagnants doit être inférieur au nombre de membres.' : null
+      case 'paiement': return f.moyensPaiement.length ? null : 'Choisissez au moins un moyen.'
+      case 'reception': return f.moyensRemise.length ? null : 'Choisissez au moins un moyen.'
     }
   }
-  const sections: Section[] = isEvent ? ['nom', 'montant', 'quand'] : ['nom', 'montant', 'quand', 'jackpot', 'gagnants']
+  const sections: Section[] = isEvent
+    ? ['nom', 'montant', 'quand', 'paiement', 'reception']
+    : ['nom', 'montant', 'quand', 'jackpot', 'gagnants', 'paiement', 'reception']
   const verifier = (): string | null => {
     for (const s of sections) {
       const e = verifierSection(s)
@@ -191,6 +221,12 @@ export function ModifierTontinePage() {
       req.cotisationsParTour = f.parTour
       req.declenchementJackpot = f.declenchement
     }
+    // FR39 : moyens et numéros seulement s'ils ont changé (requête d'avant FR39 sinon)
+    const memes = (a: MoyenPaiement[], b: MoyenPaiement[]) => a.join() === b.join()
+    if (initial && !memes(f.moyensPaiement, initial.moyensPaiement)) req.moyensPaiement = f.moyensPaiement
+    if (initial && !memes(f.moyensRemise, initial.moyensRemise)) req.moyensRemise = f.moyensRemise
+    if (f.moyensPaiement.includes('WAVE') && f.numeroWave && f.numeroWave !== initial?.numeroWave) req.numeroWave = f.numeroWave
+    if (f.moyensPaiement.includes('ORANGE_MONEY') && f.numeroOrangeMoney && f.numeroOrangeMoney !== initial?.numeroOrangeMoney) req.numeroOrangeMoney = f.numeroOrangeMoney
     modifier({ id, request: req }, {
       onSuccess: () => { toast.success('Modifications enregistrées'); navigate(`/tontine/${id}/reglages`, { replace: true }) },
       onError: (err) => {
@@ -230,7 +266,10 @@ export function ModifierTontinePage() {
         detail: DECLENCHEMENTS.find((d) => d.value === f.declenchement)?.label,
       },
     ]),
+    { section: 'paiement', label: 'Paiement', icone: <Smartphone />, ton: 'text-sky-600', valeur: listeMoyens(f.moyensPaiement) || '—', detail: 'pour les cotisations' },
+    { section: 'reception', label: 'Réception', icone: <HandCoins />, ton: 'text-orange-600', valeur: listeMoyens(f.moyensRemise) || '—', detail: isEvent ? 'retraits et répartition' : 'pour le jackpot' },
   ]
+  const telephone = user?.phone ?? ''
 
   const titre = (texte: string) => <h2 className="text-center text-[22px] font-bold leading-tight text-neutral-900">{texte}</h2>
 
@@ -387,6 +426,37 @@ export function ModifierTontinePage() {
               />
             </div>
           </>
+        )}
+
+        {/* FR39 : mêmes cartes que la création (exemples chiffrés sur l'écran de création seulement) */}
+        {section === 'paiement' && (
+          <CartesMoyens
+            label="Moyens acceptés pour les cotisations"
+            value={f.moyensPaiement}
+            onChange={(x) => set('moyensPaiement', x)}
+            compact
+            details={{ CASH: 'Remise en main propre', WAVE: 'Les frais d’envoi sont à la charge du membre', ORANGE_MONEY: 'Le membre ajoute vos frais de retrait' }}
+            complements={{
+              WAVE: <BoutonNumero moyen="WAVE" numero={f.numeroWave || telephone} onClick={() => setNumeroEdite('WAVE')} />,
+              ORANGE_MONEY: <BoutonNumero moyen="ORANGE_MONEY" numero={f.numeroOrangeMoney || telephone} onClick={() => setNumeroEdite('ORANGE_MONEY')} />,
+            }}
+          />
+        )}
+        {section === 'reception' && (
+          <CartesMoyens
+            label="Moyens proposés pour recevoir l’argent"
+            value={f.moyensRemise}
+            onChange={(x) => set('moyensRemise', x)}
+            details={{ CASH: 'Remis en main propre', WAVE: 'Frais Wave retenus sur la somme', ORANGE_MONEY: 'Retrait en espèces à la charge du membre' }}
+          />
+        )}
+        {numeroEdite && (
+          <NumeroModal
+            titre={`Numéro ${paymentMethodLabel(numeroEdite)}`}
+            valeur={formatPhoneLocal((numeroEdite === 'WAVE' ? f.numeroWave : f.numeroOrangeMoney) || telephone)}
+            onClose={() => setNumeroEdite(null)}
+            onValider={(n) => { set(numeroEdite === 'WAVE' ? 'numeroWave' : 'numeroOrangeMoney', n); setNumeroEdite(null) }}
+          />
         )}
 
         {error && <p role="alert" className="px-1 text-sm font-medium text-red-700">{error}</p>}

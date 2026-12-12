@@ -9,6 +9,10 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { useUpdateCotisation } from '@/hooks/useCotisations'
+import { useTontine } from '@/hooks/useTontines'
+import { messageErreur, parseApiError } from '@/lib/apiError'
+import { moyensAcceptes } from '@/lib/moyensPaiement'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
 import { UpdateCotisationRequest } from '@/types/cotisation'
 
 const schema = z.object({
@@ -45,6 +49,9 @@ export function AdminEditCotisationModal({
   initialValues,
 }: Props) {
   const { mutate: updateCotisation, isPending } = useUpdateCotisation()
+  // FR39 (B57) : moyens acceptés par la tontine, plus le moyen déjà enregistré (historique)
+  const { data: tontine } = useTontine(tontineId)
+  const moyens = [...new Set<string>([...moyensAcceptes(tontine), initialValues.methodePaiement].filter(Boolean))]
 
   const {
     register,
@@ -93,7 +100,10 @@ export function AdminEditCotisationModal({
         },
         onError: (err: unknown) => {
           let msg = 'Erreur lors de la mise à jour'
-          if (isAxiosError(err) && err.response?.data?.message) {
+          // FR39 : moyen refusé, avec la liste des moyens acceptés ; les autres refus gardent le message du backend
+          if (parseApiError(err).code === 'METHODE_NON_ACCEPTEE') {
+            msg = messageErreur(err)
+          } else if (isAxiosError(err) && err.response?.data?.message) {
             msg = err.response.data.message
           }
           toast.error(msg)
@@ -128,12 +138,7 @@ export function AdminEditCotisationModal({
         />
         <Select
           label="Méthode de paiement"
-          options={[
-            { value: 'CASH', label: 'Espèces' },
-            { value: 'WAVE', label: 'Wave' },
-            { value: 'ORANGE_MONEY', label: 'Orange Money' },
-            { value: 'PI_SPI', label: 'PI-SPI' },
-          ]}
+          options={moyens.map((m) => ({ value: m, label: paymentMethodLabel(m) }))}
           error={errors.methodePaiement?.message}
           {...register('methodePaiement')}
         />

@@ -3,6 +3,7 @@
  * 1. catégorie  2. objectif (ou type)  3. montant et rythme  4. calendrier (rotative : membres, début, limite ;
  * épargne : dates, limite, règle de retrait)  5. rotative : jackpot et réglages des tours (« Personnaliser » :
  * gagnants, ouverture, remise)  6. commission (valeur au pavé sur le même écran)  7. récapitulatif et nom.
+ * FR39 : deux écrans entre la commission et le récapitulatif (moyens de paiement, puis de réception).
  * `piloterCreation` déroule un scénario (choix du gestionnaire) jusqu'à « Créer la tontine ».
  */
 import { screen, within, fireEvent } from '@testing-library/react'
@@ -40,6 +41,12 @@ export async function choisirObjectif(user: UserEvent, objectif: string, typeAut
   await continuer(user)
   if (objectif === 'Autre chose') await choisir(user, 'Type', typeAutre ?? 'Chacun son tour')
   else await choisir(user, 'Objectif de la tontine', objectif)
+  await continuer(user)
+}
+
+/** FR39 : écrans « Comment les membres paient ? » et « Comment reçoivent-ils l'argent ? », choix par défaut */
+export async function passerMoyens(user: UserEvent) {
+  await continuer(user)
   await continuer(user)
 }
 
@@ -104,6 +111,9 @@ export async function piloterCreation(user: UserEvent, s: ScenarioCreation) {
     await user.type(screen.getByRole('textbox', { name: 'Valeur de la commission' }), s.commission.valeur)
   }
   await continuer(user)
+
+  // FR39 : moyens de paiement, puis de réception (choix par défaut : rien n'est envoyé)
+  await passerMoyens(user)
 
   // Récapitulatif : nom et description
   if (s.nomTontine) {

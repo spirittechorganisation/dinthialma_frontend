@@ -13,7 +13,7 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
 import { creerJwt } from '@/test/auth'
 import { uneTontine } from '@/test/factories/tontine'
-import { choisir, choisirObjectif, continuer, principal, titreEcran } from '@/test/pilotes/creation'
+import { choisir, choisirObjectif, continuer, passerMoyens, principal, titreEcran } from '@/test/pilotes/creation'
 import { UserRole } from '@/types/common'
 import { CreerTontinePage } from './CreerTontinePage'
 
@@ -45,6 +45,7 @@ async function creerEpargne(user: User) {
   fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2027-06-15' } })
   await continuer(user) // jusqu'à quand
   await continuer(user) // commission
+  await passerMoyens(user) // FR39 : moyens de paiement et de réception
   await user.click(principal('Créer la tontine'))
   await screen.findByText('Tontine créée ✓')
 }

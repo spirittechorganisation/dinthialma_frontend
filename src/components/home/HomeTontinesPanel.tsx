@@ -4,6 +4,8 @@ import { ChevronRight, Wallet } from 'lucide-react'
 import { formatF } from '@/lib/format'
 import { libelleMontant } from '@/lib/tontineLabels'
 import { dueDetail } from '@/components/home/HomeSheets'
+import { moyenRemiseEffectif, moyensProposes } from '@/lib/moyensPaiement'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
 import type { CotisantSummary, GestionSummary, MaTontine, ModeAccueil } from '@/types/me'
 
 interface HomeTontinesPanelProps {
@@ -97,6 +99,10 @@ function LigneCotisant({ t, cotisant }: { t: MaTontine; cotisant: CotisantSummar
         {libelleMontant(t)}
         {s && s.toursTotal > 0 ? ` · ${s.toursPayes}/${s.toursTotal} tours payés` : ''}
       </p>
+      {/* FR39 : moyen de réception (tontine créée avec B57) ; le choix se fait dans la fiche */}
+      {s?.moyensRemise?.length ? (
+        <p className="text-sm text-neutral-500 truncate">Je reçois par {paymentMethodLabel(moyenRemiseEffectif(s.moyenRemisePrefere, moyensProposes(s)))}</p>
+      ) : null}
       <div className="mt-1.5">
         {due?.statut === 'A_PAYER' ? (
           <Pastille cls="bg-red-50 text-red-700">À payer · {dueDetail(due.echeanceAt ?? due.dateLimite)}</Pastille>

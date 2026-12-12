@@ -105,3 +105,22 @@ describe('messageErreur', () => {
     expect(messageErreur(err, 'Repli')).toBe('Repli')
   })
 })
+
+// ─── FR39 : moyens de paiement (B57) ──────────────────────────────────────────
+describe('messageErreur — moyens de paiement (FR39)', () => {
+  it('METHODE_NON_ACCEPTEE cite les moyens acceptés (data.moyensAcceptes)', () => {
+    const err = errAxios(400, 'METHODE_NON_ACCEPTEE', 'Moyen refusé', { moyensAcceptes: ['WAVE', 'CASH'] })
+    expect(messageErreur(err)).toBe('Ce moyen n’est pas accepté dans cette tontine. Moyens acceptés : Espèces et Wave.')
+  })
+  it('MOYEN_REMISE_NON_ACCEPTE cite les moyens proposés', () => {
+    const err = errAxios(400, 'MOYEN_REMISE_NON_ACCEPTE', 'Moyen refusé', { moyensAcceptes: ['ORANGE_MONEY'] })
+    expect(messageErreur(err)).toBe('Ce moyen de réception n’est pas proposé dans cette tontine. Moyens proposés : Orange Money.')
+  })
+  it('sans data.moyensAcceptes, garde la première phrase', () => {
+    expect(messageErreur(errAxios(400, 'METHODE_NON_ACCEPTEE'))).toBe('Ce moyen n’est pas accepté dans cette tontine.')
+  })
+  it('MOYENS_NON_MODIFIABLES a un texte front', () => {
+    expect(messageErreur(errAxios(400, 'MOYENS_NON_MODIFIABLES', 'x')))
+      .toBe('Les moyens de paiement sont fixés au démarrage de la tontine : ils ne peuvent plus changer.')
+  })
+})

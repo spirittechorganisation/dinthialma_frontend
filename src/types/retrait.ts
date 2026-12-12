@@ -3,6 +3,7 @@
  * Contrat : api-docs.json (`Saisir`, `RetraitEpargneResponse`, `SoldeEpargneResponse`, `DistributionFinaleResponse`).
  */
 import type { MembreStatut } from '@/types/common'
+import type { MoyenPaiement, MontantsRemis, RemiseParMoyen } from '@/types/paiement'
 
 export type NatureRetrait = 'PARTIEL' | 'TOTAL'
 export type StatutRetrait = 'DEMANDE' | 'ACCEPTE' | 'REMIS' | 'REFUSE' | 'ANNULE'
@@ -15,7 +16,8 @@ export interface SaisirRetraitRequest {
   nature: NatureRetrait
   /** Obligatoire en PARTIEL (≤ solde) ; en TOTAL, absent ou égal au solde */
   montant?: number
-  methodePaiement: string
+  /** B57 : facultatif, parmi les moyens de réception ; absent = moyen préféré du membre */
+  methodePaiement?: MoyenPaiement
   referenceTransaction?: string
   motif?: string
   /** Date-heure locale de Dakar, sans fuseau (« 2026-11-22T12:00:00 ») ; absente = maintenant */
@@ -33,7 +35,8 @@ export interface DemanderRetraitRequest {
 
 /** PUT …/retraits/{rid}/remettre : depuis DEMANDE ou ACCEPTE */
 export interface RemettreRetraitRequest {
-  methodePaiement: string
+  /** B57 : facultatif ; absent = moyen préféré du membre, sinon espèces, sinon le premier proposé */
+  methodePaiement?: MoyenPaiement
   referenceTransaction?: string
   /** Date-heure locale de Dakar, sans fuseau ; absente = maintenant */
   dateRemise?: string
@@ -49,6 +52,10 @@ export interface Retrait {
   nature: NatureRetrait
   montant: number
   frais: number
+  /** B57 : frais de l'opérateur retirés de la somme remise ; absent avant la remise */
+  fraisRemise?: number | null
+  /** B57 : montant − fraisRemise ; absent avant la remise */
+  montantVerse?: number | null
   statut: StatutRetrait
   origine: 'MEMBRE' | 'GESTIONNAIRE'
   /** Vide tant qu'une demande n'est pas remise */
@@ -77,10 +84,14 @@ export interface SoldeEpargne {
   solde: number
   /** Date du retrait total : membre soldé ; null sinon */
   soldeLe: string | null
+  /** B57 : moyen appliqué par défaut à un retrait */
+  moyenRemise?: MoyenPaiement | null
+  /** B57 : brut, frais et versé pour un retrait de tout le solde, par moyen proposé */
+  moyensRemise?: RemiseParMoyen[] | null
 }
 
 /** Ligne de la répartition finale (B51) */
-export interface LigneDistribution {
+export interface LigneDistribution extends MontantsRemis {
   membreId: string
   userId?: string
   firstName: string
@@ -103,5 +114,7 @@ export interface DistributionFinale {
   totalCommission: number
   totalRetire: number
   totalNet: number
+  /** B57 : total des frais d'opérateur retirés des parts versées */
+  totalFraisRemise?: number | null
   lignes: LigneDistribution[]
 }

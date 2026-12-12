@@ -60,6 +60,7 @@ export function ActionsDemandeRetrait({ retrait: r, dateDebut, online }: { retra
           solde={solde.data.solde}
           dateDebut={dateDebut}
           demande={r}
+          remise={solde.data}
         />
       )}
 
