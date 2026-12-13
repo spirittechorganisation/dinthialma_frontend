@@ -10,6 +10,7 @@ import {
 } from '@/lib/tokenStorage'
 import { describeDevice } from '@/lib/device'
 import { getAppareilId } from '@/lib/appareil'
+import { viderCachesRuntime } from '@/pwa/miseAJour'
 import api, { renouvelerJetons } from '@/services/api'
 
 interface ExtendedAuthContextType extends AuthContextType {
@@ -168,6 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async (): Promise<void> => {
     clearAccessToken()
     verrouillerSession()
+    void viderCachesRuntime()
     setUser(null)
     window.location.href = '/'
   }, [])

@@ -32,7 +32,6 @@ import { erreurOtp, compteARebours, finAttente } from '@/lib/securite'
 import { useCompteARebours } from '@/hooks/useCompteARebours'
 import type { SessionAppareil } from '@/services/securiteService'
 import { jeCotise, jeGere } from '@/types/me'
-import pkg from '../../../package.json'
 
 type Feuille = 'infos' | 'numero' | 'motdepasse' | 'sessions' | 'qr' | 'aide' | 'deconnexion' | 'changer' | 'installer' | null
 
@@ -128,7 +127,11 @@ export function ParametresPage() {
           <Ligne icon={<LogOut size={20} />} label="Se déconnecter" danger onClick={() => setFeuille('deconnexion')} />
         </Section>
 
-        <p className="text-center text-xs text-neutral-400">Dinthialma · version {pkg.version}</p>
+        {/* FR40 : version et build, pour vérifier sur un téléphone qu'il a bien la dernière */}
+        <p className="text-center text-xs text-neutral-400">
+          Dinthialma · version {__APP_VERSION__} — build du {formatDateHeure(__BUILD_DATE__)}
+          {__BUILD_COMMIT__ ? ` (${__BUILD_COMMIT__})` : ''}
+        </p>
       </main>
 
       {/* Mes informations */}
