@@ -7,6 +7,9 @@
  * Un tour peut compter plusieurs cotisations : on paie celle en cours (« cotisation 2 sur 4 »).
  * Les cotisations en retard restent payables, même après la remise du jackpot : elles sont
  * proposées en premier dans « Que payez-vous ? » (un paiement par cotisation).
+ * FR39 (B57, B58) : seuls les moyens acceptés par le gestionnaire sont proposés ; en Wave ou Orange Money, le
+ * numéro du gestionnaire (Copier) et la somme exacte à envoyer (calculée par le backend) ; seule la cotisation
+ * est enregistrée. Une tontine sans moyens (avant B57) : espèces seules, comme avant.
  *
  * /payer            → choix de la tontine (sauté s'il n'y a qu'une cotisation à payer)
  * /payer/:tontineId → déclaration
@@ -26,7 +29,10 @@ import { useCycle } from '@/hooks/useCycles'
 import { useOnline } from '@/hooks/useOnline'
 import { formatF, formatEcheance, safeGet, safeSet } from '@/lib/format'
 import { formatPhoneLocal } from '@/lib/phone'
-import { isMobileMoney, LAST_METHOD_KEY, METHODE_PAR_DEFAUT, estDisponible } from '@/lib/paymentMethods'
+import { isMobileMoney, LAST_METHOD_KEY, paymentMethodLabel } from '@/lib/paymentMethods'
+import { moyensAcceptes, montantAEnvoyerDe, numeroDuMoyen } from '@/lib/moyensPaiement'
+import { useSimulationFrais } from '@/hooks/useMoyensPaiement'
+import type { MoyenPaiement } from '@/types/paiement'
 import { synchroniserPreferences } from '@/lib/preferences'
 import { erreurTontine, periodePayable, texteNonOuverte } from '@/lib/periodes'
 import { CotisationStatut, MembreStatut } from '@/types/common'
@@ -175,10 +181,13 @@ function DeclarerPaiement({ ligne }: { ligne: CotisantTontineSummary }) {
     return liste
   }, [ligne.echeancesARegulariser, ligne.cycleEnCours, ligne.tontineType, due, retardsDuTour, tour.data, mesPaiements.data])
 
-  // Dernier moyen utilisé s'il est disponible, sinon Espèces (seul moyen ouvert pour l'instant)
+  // FR39 : moyens acceptés par le gestionnaire (espèces seules pour une tontine d'avant B57).
+  // Dernier moyen utilisé s'il est accepté, sinon Espèces si acceptées, sinon le premier accepté
+  const acceptes = moyensAcceptes(ligne)
   const [methode, setMethode] = useState(() => {
     const dernier = safeGet(LAST_METHOD_KEY) ?? ''
-    return estDisponible(dernier) ? dernier : METHODE_PAR_DEFAUT
+    if (acceptes.includes(dernier as MoyenPaiement)) return dernier
+    return acceptes.includes('CASH') ? 'CASH' : acceptes[0]
   })
   const [choix, setChoix] = useState<string | null>(null)
   const [montantLibre, setMontantLibre] = useState(0)
@@ -188,6 +197,14 @@ function DeclarerPaiement({ ligne }: { ligne: CotisantTontineSummary }) {
 
   // Par défaut : la cotisation en cours ; sinon le retard le plus ancien
   const cible = cibles.find((c) => c.cle === choix) ?? cibles.find((c) => !c.enRetard) ?? cibles[0]
+
+  // FR39 : somme à envoyer en mobile money. Cotisation de la tontine : montantAEnvoyer du résumé ;
+  // autre montant (montant libre, retard d'un autre montant) : simulation du backend (aucun taux ici)
+  const montantSaisi = cible ? (cible.montant == null ? montantLibre : cible.montant) : 0
+  const envoiConnu = cible && cible.montant != null && cible.montant === due?.montant ? montantAEnvoyerDe(ligne, methode) : null
+  const simulationEnvoi = useSimulationFrais(montantSaisi, { delai: cible?.montant == null ? 400 : 0, enabled: isMobileMoney(methode) && envoiConnu == null })
+  const aEnvoyer = envoiConnu ?? (simulationEnvoi.data?.montant === montantSaisi ? simulationEnvoi.data.montantAEnvoyer[methode as MoyenPaiement] ?? null : null)
+  const numeroGestionnaire = numeroDuMoyen(ligne, methode) ?? ligne.gestionnaire.phone
 
   if (!cible && retardsDuTour && (tour.isLoading || mesPaiements.isLoading)) return <PayerSkeleton />
 
@@ -255,7 +272,7 @@ function DeclarerPaiement({ ligne }: { ligne: CotisantTontineSummary }) {
 
   const copierNumero = async () => {
     try {
-      await navigator.clipboard.writeText(formatPhoneLocal(ligne.gestionnaire.phone).replace(/\s/g, ''))
+      await navigator.clipboard.writeText(formatPhoneLocal(numeroGestionnaire).replace(/\s/g, ''))
       toast.success('Numéro copié')
     } catch {
       toast.error('Copie impossible')
@@ -357,20 +374,32 @@ function DeclarerPaiement({ ligne }: { ligne: CotisantTontineSummary }) {
         </section>
 
         <section className="bg-white rounded-3xl shadow-sm p-4">
-          <PaymentMethodTiles value={methode} onChange={(v) => { setMethode(v); setError(null) }} />
+          <PaymentMethodTiles value={methode} onChange={(v) => { setMethode(v); setError(null) }} acceptes={acceptes} />
         </section>
 
-        {isMobileMoney(methode) && ligne.gestionnaire.phone && (
-          <section className="rounded-3xl bg-primary-50 p-4">
-            <p className="text-sm text-primary-900">
-              Envoyez <b>{montant ? formatF(montant) : 'le montant'}</b> à <b>{gestionnaire || 'votre gestionnaire'}</b>
+        {/* FR39 : envoi direct au gestionnaire (Dinthialma ne touche pas l'argent) */}
+        {isMobileMoney(methode) && numeroGestionnaire && (
+          <section aria-label="Envoyer au gestionnaire" className="rounded-3xl bg-primary-50 p-4">
+            <p className="text-[15px] text-primary-900">
+              Envoyez <b className="tabular-nums">{aEnvoyer ? formatF(aEnvoyer) : montant ? formatF(montant) : 'le montant'}</b> par {paymentMethodLabel(methode)} au
             </p>
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <span className="text-xl font-bold tabular-nums text-neutral-900">{formatPhoneLocal(ligne.gestionnaire.phone)}</span>
-              <button onClick={copierNumero} className="h-11 px-4 rounded-full bg-white text-sm font-semibold text-primary-800 inline-flex items-center gap-1.5">
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block text-xl font-bold tabular-nums text-neutral-900">{formatPhoneLocal(numeroGestionnaire)}</span>
+                {gestionnaire && <span className="block text-sm text-neutral-600 truncate">{gestionnaire}</span>}
+              </span>
+              <button onClick={copierNumero} aria-label="Copier le numéro" className="h-11 px-4 rounded-full bg-white text-sm font-semibold text-primary-800 inline-flex items-center gap-1.5 flex-shrink-0">
                 <Copy size={16} /> Copier
               </button>
             </div>
+            <p className="mt-2 text-sm text-neutral-700">
+              {methode === 'ORANGE_MONEY'
+                ? aEnvoyer && montant && aEnvoyer > montant
+                  ? `${formatF(montant)} de cotisation et ${formatF(aEnvoyer - montant)} pour les frais de retrait du gestionnaire.`
+                  : 'Ajoutez les frais de retrait du gestionnaire.'
+                : 'Les frais Wave sont à votre charge.'}
+              {montant ? ` Seule la cotisation de ${formatF(montant)} est enregistrée.` : ' Seule la cotisation est enregistrée.'}
+            </p>
           </section>
         )}
 

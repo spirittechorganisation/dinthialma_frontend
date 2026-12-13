@@ -1,8 +1,10 @@
 import { CycleStatut } from './common'
 import type { ModeRemise } from './tontine'
+import type { MontantsRemis, RemiseParMoyen } from './paiement'
 
 // ─── Gagnant jackpot (multi-gagnants) ────────────────────────────────────────
-export interface GagnantInfo {
+/** GagnantCycleInfo dans api-docs.json (B58) */
+export interface GagnantInfo extends MontantsRemis {
   membreId: string
   userId: string
   firstName: string
@@ -17,7 +19,7 @@ export interface GagnantInfo {
 }
 
 // ─── Distribution individuelle à la clôture finale EVENEMENTIELLE ────────────
-export interface MembreDistributionInfo {
+export interface MembreDistributionInfo extends MontantsRemis {
   membreId: string
   userId: string
   firstName: string
@@ -125,6 +127,8 @@ export interface RemiseApercu {
   modeRemiseParDefaut: ModeRemise
   retardataires: Retardataire[]
   options: OptionRemise[]
+  /** B57 : somme versée à un gagnant selon le moyen proposé, avec l'option par défaut */
+  moyensRemise?: RemiseParMoyen[]
 }
 
 // ─── Requête désignation gagnants (MANUEL uniquement) ────────────────────────

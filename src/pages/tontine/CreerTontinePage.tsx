@@ -7,7 +7,10 @@
  * 2. Montant, rythme, jour et heure limites (un écran chacun)
  * 3. Rotative : membres et date de début, jackpot, « Réglages recommandés ou personnalisés ? »
  *    (« Personnaliser » : gagnants, ouverture des tours, remise du jackpot) ; épargne : dates, règle de retrait (FR36)
- * 4. Commission (4 grandes cartes, puis sa valeur au pavé), nom et description, récapitulatif → création → succès
+ * 4. Commission (4 grandes cartes, puis sa valeur au pavé)
+ * 5. FR39 (B57) : moyens de paiement des cotisations (numéros Wave / Orange Money du gestionnaire), puis moyens
+ *    de réception proposés aux membres ; exemples chiffrés par le backend (aucun taux côté front)
+ * 6. Nom et description, récapitulatif → création → succès
  * Le corps envoyé à POST /v1/tontines est le même qu'avant FR38 pour les mêmes choix (CreerTontinePage.fr38-corps.test).
  * Les réponses sont gardées en brouillon sur l'appareil (PWA fermée en arrière-plan) : « Reprendre la création ? ».
  * Les dates affichées viennent de la simulation du backend (mêmes règles qu'à l'activation).
@@ -26,6 +29,15 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { AmountPad, BigAmount } from '@/components/pay/AmountPad'
 import { Modal } from '@/components/ui/Modal'
 import { useCreateTontine, useSimulation } from '@/hooks/useTontines'
+import { useSimulationFrais } from '@/hooks/useMoyensPaiement'
+import { CartesMoyens } from '@/components/pay/CartesMoyens'
+import { NumeroModal } from '@/components/pay/NumeroModal'
+import { BoutonNumero } from '@/components/pay/BoutonNumero'
+import { PaymentLogo } from '@/components/pay/PaymentLogo'
+import { champsMoyensCreation, listeMoyens, remiseDe } from '@/lib/moyensPaiement'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
+import { formatPhoneLocal } from '@/lib/phone'
+import { MOYENS, type MoyenPaiement } from '@/types/paiement'
 import { TYPES_COMMISSION } from '@/lib/commissions'
 import { useCodeList } from '@/hooks/useCodeList'
 import { useAuth } from '@/hooks/useAuth'
@@ -156,6 +168,12 @@ interface Valeurs {
   minimum: string
   commissionType: Commission['type'] | null
   commissionValeur: string
+  /** FR39 (B57) ; absents d'un brouillon d'avant FR39 : défauts */
+  moyensPaiement?: MoyenPaiement[]
+  moyensRemise?: MoyenPaiement[]
+  /** '' = téléphone du compte */
+  numeroWave?: string
+  numeroOrangeMoney?: string
 }
 
 export function CreerTontinePage() {
@@ -206,6 +224,13 @@ export function CreerTontinePage() {
   // Commission du gestionnaire : aucune par défaut (0)
   const [commissionType, setCommissionType] = useState<Commission['type'] | null>(null)
   const [commissionValeur, setCommissionValeur] = useState('')
+  // FR39 (B57) : les trois moyens par défaut de chaque côté ; numéros vides = téléphone du compte (non envoyés)
+  const [moyensPaiement, setMoyensPaiement] = useState<MoyenPaiement[]>([...MOYENS])
+  const [moyensRemise, setMoyensRemise] = useState<MoyenPaiement[]>([...MOYENS])
+  const [numeroWave, setNumeroWave] = useState('')
+  const [numeroOrangeMoney, setNumeroOrangeMoney] = useState('')
+  const [numeroEdite, setNumeroEdite] = useState<'WAVE' | 'ORANGE_MONEY' | null>(null)
+  const telephoneCompte = user?.phone ?? ''
   // Récapitulatif : la description s'ouvre à la demande (écran sans défilement)
   const [descriptionOuverte, setDescriptionOuverte] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -224,7 +249,7 @@ export function CreerTontinePage() {
   const valeurs: Valeurs = {
     etape, categorie, objectif, type, nom, montant, rythme, jour, heure, membres, parTour, declenchement, ouverture, remiseAuto,
     regleRetrait, dateDebut, dateDebutChoisie, gagnants, ordre, modeCycle, personnaliser, description, dateEvenement, montantLibre,
-    minimum, commissionType, commissionValeur,
+    minimum, commissionType, commissionValeur, moyensPaiement, moyensRemise, numeroWave, numeroOrangeMoney,
   }
   const valeursRef = useRef(valeurs)
   // eslint-disable-next-line react-hooks/refs -- pattern stable-ref intentionnel (brouillon écrit dans l'effet)
@@ -246,6 +271,8 @@ export function CreerTontinePage() {
     setOuverture(v.ouverture); setRemiseAuto(v.remiseAuto); setRegleRetrait(v.regleRetrait); setGagnants(v.gagnants); setOrdre(v.ordre)
     setModeCycle(v.modeCycle); setPersonnaliser(v.personnaliser); setDescription(v.description); setDateEvenement(v.dateEvenement)
     setMontantLibre(v.montantLibre); setMinimum(v.minimum); setCommissionType(v.commissionType); setCommissionValeur(v.commissionValeur)
+    setMoyensPaiement(v.moyensPaiement?.length ? v.moyensPaiement : [...MOYENS]); setMoyensRemise(v.moyensRemise?.length ? v.moyensRemise : [...MOYENS])
+    setNumeroWave(v.numeroWave ?? ''); setNumeroOrangeMoney(v.numeroOrangeMoney ?? '')
     // Une date de début non choisie suit toujours « aujourd'hui »
     setDateDebutChoisie(v.dateDebutChoisie)
     setDateDebut(v.dateDebutChoisie ? v.dateDebut : aujourdhuiDakar())
@@ -335,6 +362,8 @@ export function CreerTontinePage() {
         if (commissionType === 'FRAIS_FIXES_PAR_CYCLE' && !isEvent && v >= montant * membres * parTour) return 'Les frais par tour doivent être inférieurs au jackpot.'
         return null
       }
+      case 'paiement': return moyensPaiement.length ? null : 'Choisissez au moins un moyen.'
+      case 'reception': return moyensRemise.length ? null : 'Choisissez au moins un moyen.'
       case 'recap': {
         const n = nom.trim()
         if (n.length < 2) return 'Le nom doit faire au moins 2 caractères.'
@@ -357,6 +386,16 @@ export function CreerTontinePage() {
     ...(isEvent ? { dateEcheance: dateEvenement } : { nombreMembres: membres, nombreGagnants: gagnants, cotisationsParTour: parTour }),
     ...(!(isEvent && montantLibre) && montant > 0 ? { montant } : {}),
   } : null)
+
+  // FR39 : exemples des moyens chiffrés par le backend (B58), sur la cotisation et sur la somme qu'un membre reçoit
+  const surMoyens = etape === 'paiement' || etape === 'reception'
+  const cotisationExemple = isEvent && montantLibre ? (Number(minimum) > 0 ? Number(minimum) : 5000) : montant
+  const nbCotisationsSimulees = simulation.data?.echeances.length ?? 0
+  const remiseExemple = isEvent
+    ? (!montantLibre && nbCotisationsSimulees ? montant * nbCotisationsSimulees : 50000)
+    : Math.round((montant * membres * parTour) / Math.max(1, gagnants))
+  const fraisCotisation = useSimulationFrais(cotisationExemple, { enabled: etape === 'paiement' })
+  const fraisRemise = useSimulationFrais(remiseExemple, { enabled: surMoyens })
 
   const suivant = () => {
     const probleme = erreurDe(etape)
@@ -423,6 +462,8 @@ export function CreerTontinePage() {
       payload.declenchementJackpot = declenchement
       if (remiseAuto) payload.remiseAutomatique = true
     }
+    // FR39 (B57) : seulement ce qui diffère des défauts du backend (trois moyens, numéros du compte)
+    Object.assign(payload, champsMoyensCreation({ moyensPaiement, moyensRemise, numeroWave, numeroOrangeMoney }, telephoneCompte))
     creer(payload, {
       onSuccess: async (t) => {
         effacerBrouillon()
@@ -864,6 +905,50 @@ export function CreerTontinePage() {
           </>
         )}
 
+        {/* FR39 (B57) : moyens acceptés pour les cotisations, numéros du gestionnaire sous Wave et Orange Money */}
+        {etape === 'paiement' && (
+          <>
+            {titre('Comment les membres paient ?')}
+            <CartesMoyens
+              label="Moyens acceptés pour les cotisations"
+              value={moyensPaiement}
+              onChange={(v) => { setError(null); setMoyensPaiement(v) }}
+              compact
+              details={{
+                CASH: 'Remise en main propre',
+                WAVE: 'Les frais d’envoi sont à la charge du membre',
+                ORANGE_MONEY: fraisCotisation.data?.montantAEnvoyer.ORANGE_MONEY != null
+                  ? `Le membre envoie ${formatF(fraisCotisation.data.montantAEnvoyer.ORANGE_MONEY)} pour une cotisation de ${formatF(fraisCotisation.data.montant)}`
+                  : 'Le membre ajoute vos frais de retrait',
+              }}
+              complements={{
+                WAVE: <BoutonNumero moyen="WAVE" numero={numeroWave || telephoneCompte} onClick={() => setNumeroEdite('WAVE')} />,
+                ORANGE_MONEY: <BoutonNumero moyen="ORANGE_MONEY" numero={numeroOrangeMoney || telephoneCompte} onClick={() => setNumeroEdite('ORANGE_MONEY')} />,
+              }}
+            />
+          </>
+        )}
+
+        {etape === 'reception' && (
+          <>
+            {titre('Comment reçoivent-ils l’argent ?', isEvent ? 'Pour les retraits et la répartition finale.' : 'Pour le jackpot. Chaque membre choisira son moyen.')}
+            <CartesMoyens
+              label="Moyens proposés pour recevoir l’argent"
+              value={moyensRemise}
+              onChange={(v) => { setError(null); setMoyensRemise(v) }}
+              details={(() => {
+                const r = fraisRemise.data?.remise
+                const cash = remiseDe(r, 'CASH'), wave = remiseDe(r, 'WAVE'), om = remiseDe(r, 'ORANGE_MONEY')
+                return {
+                  CASH: cash ? `${formatF(cash.montantVerse)} remis en main propre` : 'Remis en main propre',
+                  WAVE: wave ? `${formatF(wave.frais)} retenus : ${formatF(wave.montantVerse)} versés sur ${formatF(wave.montantBrut)}` : 'Frais Wave retenus sur la somme',
+                  ORANGE_MONEY: om ? `${formatF(om.montantVerse)} versés ; retrait de ${formatF(om.fraisRetraitMembre)} à la charge du membre` : 'Retrait en espèces à la charge du membre',
+                }
+              })()}
+            />
+          </>
+        )}
+
         {/* Récapitulatif et nom sur le même écran : toutes les règles de la tontine, en tuiles */}
         {etape === 'recap' && (
           <>
@@ -881,6 +966,11 @@ export function CreerTontinePage() {
                 ))}
               </dl>
               <p className="mt-2 px-1 text-sm text-neutral-700">{phraseTotal}</p>
+            </section>
+            {/* FR39 : une tuile par moyen choisi, pour payer et pour recevoir */}
+            <section className="bg-white rounded-3xl shadow-sm px-3 py-2 space-y-1.5" aria-label="Moyens de paiement">
+              <TuilesMoyens titre="Pour payer" moyens={moyensPaiement} />
+              <TuilesMoyens titre="Pour recevoir" moyens={moyensRemise} />
             </section>
             <section className="bg-white rounded-3xl shadow-sm px-4 py-3">
               <div className="flex items-center justify-between gap-2">
@@ -971,6 +1061,8 @@ export function CreerTontinePage() {
                         value={commissionType && commissionNombre > 0 ? (commissionType === 'POURCENTAGE_JACKPOT' ? `${commissionNombre} %` : formatF(commissionNombre)) : 'Aucune'}
                       />
                     )}
+                    {indexEtape >= index('paiement') && <LigneRecap label="Paiement" value={listeMoyens(moyensPaiement) || '—'} />}
+                    {indexEtape >= index('reception') && <LigneRecap label="Réception" value={listeMoyens(moyensRemise) || '—'} />}
                   </dl>
                 </>
               )}
@@ -996,6 +1088,16 @@ export function CreerTontinePage() {
           {boutonPrincipal}
         </div>
       </div>
+
+      {/* FR39 : numéro de réception du gestionnaire (téléphone du compte par défaut) */}
+      {numeroEdite && (
+        <NumeroModal
+          titre={`Numéro ${paymentMethodLabel(numeroEdite)}`}
+          valeur={formatPhoneLocal((numeroEdite === 'WAVE' ? numeroWave : numeroOrangeMoney) || telephoneCompte)}
+          onClose={() => setNumeroEdite(null)}
+          onValider={(n) => { if (numeroEdite === 'WAVE') setNumeroWave(n); else setNumeroOrangeMoney(n); setNumeroEdite(null) }}
+        />
+      )}
 
       {/* FR38 : brouillon retrouvé (l'app a pu être fermée en arrière-plan) */}
       <Modal isOpen={!!aReprendre} onClose={reprendre} title="Reprendre la création ?" size="sm">
@@ -1028,6 +1130,23 @@ function LigneRecap({ label, value }: { label: string; value: string }) {
     <div className="flex items-center justify-between gap-3">
       <dt className="text-neutral-500">{label}</dt>
       <dd className="font-medium text-neutral-900 text-right truncate">{value}</dd>
+    </div>
+  )
+}
+
+/** FR39 : une tuile par moyen choisi (récapitulatif) */
+function TuilesMoyens({ titre, moyens }: { titre: string; moyens: MoyenPaiement[] }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-[86px] flex-shrink-0 text-xs font-medium text-neutral-500">{titre}</span>
+      <ul aria-label={titre} className="flex-1 grid grid-cols-3 gap-1.5">
+        {moyens.map((m) => (
+          <li key={m} className="h-9 rounded-xl bg-neutral-50 px-1.5 flex items-center gap-1.5 min-w-0">
+            <PaymentLogo value={m} size={20} />
+            <span className="text-[13px] font-semibold text-neutral-900 truncate">{paymentMethodLabel(m)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

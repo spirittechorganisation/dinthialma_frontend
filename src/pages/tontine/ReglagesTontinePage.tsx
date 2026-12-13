@@ -44,6 +44,9 @@ import {
 import { TYPES_COMMISSION, valeurCommission } from '@/lib/commissions'
 import type { PrioriteJackpot } from '@/types/priorite'
 import { isAxiosError } from 'axios'
+import { NumeroModal } from '@/components/pay/NumeroModal'
+import { listeMoyens, moyensAcceptes, moyensProposes } from '@/lib/moyensPaiement'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
 
 const ORDRE: Record<string, string> = {
   ROTATION: 'Chacun son tour (ordre fixe)',
@@ -255,6 +258,9 @@ export function ReglagesTontinePage() {
             <p className="px-4 pb-4 pt-1 text-xs text-neutral-500">Vous pourrez choisir autrement à chaque remise.</p>
           </Section>
         )}
+
+        {/* FR39 (B57) : moyens convenus ; numéros du gestionnaire modifiables tant que la tontine n'est pas terminée */}
+        <SectionMoyens tontine={t} modifiable={gerant && !terminee} online={online} />
 
         {/* FR33 : ouverture des tours (les deux types) et remise automatique (rotative) */}
         {/* FR37 : l'épargne n'a pas de choix « tour / remise » ; seulement le passage définitif à l'ouverture automatique */}
@@ -752,6 +758,68 @@ function SectionOuvertureEpargne({ tontine: t, online }: { tontine: Tontine; onl
           </button>
         </div>
       </Modal>
+    </Section>
+  )
+}
+
+/**
+ * FR39 — Moyens de paiement et de réception (B57) : fixés au démarrage (lecture seule ici ; un brouillon se modifie
+ * par « Modifier ») ; numéros Wave et Orange Money du gestionnaire modifiables à tout moment, les membres actifs
+ * sont prévenus (NUMERO_PAIEMENT_MODIFIE).
+ */
+function SectionMoyens({ tontine: t, modifiable, online }: { tontine: Tontine; modifiable: boolean; online: boolean }) {
+  const { mutate, isPending } = useModifierReglages()
+  const [edite, setEdite] = useState<'WAVE' | 'ORANGE_MONEY' | null>(null)
+  const acceptes = moyensAcceptes(t)
+  const numeros = (['WAVE', 'ORANGE_MONEY'] as const)
+    .filter((m) => acceptes.includes(m))
+    .map((m) => ({ moyen: m, numero: (m === 'WAVE' ? t.numeroWave : t.numeroOrangeMoney) ?? '' }))
+  const enregistrer = (moyen: 'WAVE' | 'ORANGE_MONEY', numero: string) => mutate(
+    { id: t.id, ...(moyen === 'WAVE' ? { numeroWave: numero } : { numeroOrangeMoney: numero }) },
+    {
+      onSuccess: () => { setEdite(null); toast.success('Numéro enregistré. Les membres actifs sont prévenus.') },
+      onError: (e) => toast.error(messageErreur(e, "L'enregistrement a échoué. Réessayez.")),
+    },
+  )
+  const ligne = (k: string, val: React.ReactNode) => (
+    <div className="flex items-start justify-between gap-4 px-4 py-3">
+      <dt className="text-sm text-neutral-500">{k}</dt>
+      <dd className="text-sm font-semibold text-neutral-900 text-right">{val}</dd>
+    </div>
+  )
+  return (
+    <Section titre="Moyens de paiement">
+      <dl className="divide-y divide-neutral-100">
+        {ligne('Pour payer', listeMoyens(acceptes))}
+        {ligne('Pour recevoir', listeMoyens(moyensProposes(t)))}
+        {numeros.map(({ moyen, numero }) => (
+          <div key={moyen} className="flex items-center justify-between gap-4 px-4 py-3">
+            <dt className="text-sm text-neutral-500">{paymentMethodLabel(moyen)} du gestionnaire</dt>
+            <dd className="flex items-center gap-2 text-sm font-semibold text-neutral-900 tabular-nums">
+              {formatPhoneLocal(numero) || '—'}
+              {modifiable && (
+                <button onClick={() => setEdite(moyen)} disabled={!online || isPending} aria-label={`Modifier le numéro ${paymentMethodLabel(moyen)}`}
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-neutral-600 hover:bg-neutral-100 disabled:opacity-50">
+                  <Pencil size={17} />
+                </button>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="px-4 pb-3 text-xs text-neutral-500">
+        {t.statut === TontineStatut.BROUILLON ? 'Modifiables avec « Modifier » jusqu’au démarrage.' : 'Fixés au démarrage de la tontine.'}
+      </p>
+      {edite && (
+        <NumeroModal
+          titre={`Numéro ${paymentMethodLabel(edite)}`}
+          valeur={formatPhoneLocal(numeros.find((n) => n.moyen === edite)?.numero ?? '')}
+          note="Les membres actifs seront prévenus."
+          enCours={isPending}
+          onClose={() => setEdite(null)}
+          onValider={(n) => enregistrer(edite, n)}
+        />
+      )}
     </Section>
   )
 }

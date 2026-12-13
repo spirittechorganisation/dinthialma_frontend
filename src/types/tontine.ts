@@ -1,4 +1,5 @@
 import { TontineStatut, ModeCycle, CreateurInfo } from './common'
+import type { MoyenPaiement, MoyensTontine } from './paiement'
 
 // ─── Type de tontine ──────────────────────────────────────────────────────────
 export enum TontineType {
@@ -27,6 +28,9 @@ export interface ModifierReglagesRequest {
   ouvertureTours?: OuvertureTours
   /** Rotative : remise automatique à l'échéance, avec l'option par défaut */
   remiseAutomatique?: boolean
+  /** B57 : numéros de réception du gestionnaire, modifiables à tout moment (les membres actifs sont prévenus) */
+  numeroWave?: string
+  numeroOrangeMoney?: string
 }
 
 export interface RappelsEcheance {
@@ -51,7 +55,7 @@ export interface RythmeTontine {
 }
 
 // ─── Réponse tontine ──────────────────────────────────────────────────────────
-export interface Tontine extends RythmeTontine {
+export interface Tontine extends RythmeTontine, MoyensTontine {
   id: string
   tontineType: TontineType
   nom: string
@@ -132,6 +136,12 @@ export interface CreateTontineRequest {
   montantMinimum?: number
   /** B56 : retraits avant la fin, convenus à la création (absent = LIBRE, défaut du backend ; ignoré en rotative) */
   regleRetrait?: 'LIBRE' | 'INTERDIT'
+  /** B57 : absent = les trois (défaut du backend) */
+  moyensPaiement?: MoyenPaiement[]
+  moyensRemise?: MoyenPaiement[]
+  /** B57 : absent = téléphone du compte du gestionnaire */
+  numeroWave?: string
+  numeroOrangeMoney?: string
 }
 
 // ─── Requête mise à jour ──────────────────────────────────────────────────────
@@ -159,6 +169,11 @@ export interface UpdateTontineRequest {
   nomEvenement?: string
   montantLibre?: boolean
   montantMinimum?: number
+  /** B57 : modifiables en BROUILLON seulement (sinon 400 MOYENS_NON_MODIFIABLES) */
+  moyensPaiement?: MoyenPaiement[]
+  moyensRemise?: MoyenPaiement[]
+  numeroWave?: string
+  numeroOrangeMoney?: string
 }
 
 // ─── Commission ───────────────────────────────────────────────────────────────

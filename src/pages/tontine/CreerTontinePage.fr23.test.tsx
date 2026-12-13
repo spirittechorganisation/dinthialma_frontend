@@ -70,6 +70,9 @@ async function epargneJournaliere(user: User) {
 async function jusquAuRecapitulatif(user: User) {
   await user.click(principal('Continuer'))
   await user.click(principal('Continuer'))
+  // FR39 : moyens de paiement, puis de réception (choix par défaut)
+  await user.click(principal('Continuer'))
+  await user.click(principal('Continuer'))
 }
 
 beforeEach(() => {

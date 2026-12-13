@@ -39,6 +39,8 @@ export enum NotificationType {
   RETRAIT_ACCEPTE             = 'RETRAIT_ACCEPTE',
   /** Membre : sa demande de retrait est refusée (motif dans le texte) */
   RETRAIT_REFUSE              = 'RETRAIT_REFUSE',
+  /** Membres actifs : le gestionnaire a changé son numéro Wave ou Orange Money (B57) ; lien tontineId */
+  NUMERO_PAIEMENT_MODIFIE     = 'NUMERO_PAIEMENT_MODIFIE',
   /** Membre : son solde de départ repris du cahier, au gel de la reprise (B41) */
   SOLDE_DEPART                = 'SOLDE_DEPART',
   /** Gestionnaire : la remise automatique à l'échéance n'a pas pu se faire (B33 lot 3) ; lien cycleId */

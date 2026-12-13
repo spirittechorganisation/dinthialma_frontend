@@ -27,7 +27,11 @@ import { messageErreur } from '@/lib/apiError'
 import { blocageCloture, erreurTontine, periodePayable, texteNonOuverte } from '@/lib/periodes'
 import { AccountStatus, CotisationStatut, CycleStatut, MembreStatut } from '@/types/common'
 import { TontineType, type ModeRemise } from '@/types/tontine'
-import type { Cycle, OptionRemise } from '@/types/cycle'
+import type { Cycle, GagnantInfo, OptionRemise } from '@/types/cycle'
+import type { MoyenPaiement } from '@/types/paiement'
+import { ApercuMoyens, ChoixMoyenRemiseModal } from '@/components/pay/RemiseMoyen'
+import { useChangerMoyenGagnant, useSimulationFrais } from '@/hooks/useMoyensPaiement'
+import { moyensProposes, texteRemise } from '@/lib/moyensPaiement'
 
 const STATUT_PILL: Record<CotisationStatut, { label: string; cls: string; icon: JSX.Element }> = {
   EN_ATTENTE: { label: 'À valider', cls: 'bg-amber-50 text-amber-800', icon: <Clock size={13} /> },
@@ -316,8 +320,15 @@ export function TourPage() {
                 {cycle.gagnants!.map((g) => (
                   <li key={g.membreId} className="flex items-center gap-3 rounded-2xl bg-yellow-50 px-3 py-3">
                     <Trophy size={20} className="text-yellow-700" />
-                    <span className="flex-1 font-semibold text-neutral-900">{g.firstName} {g.lastName}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold text-neutral-900">{g.firstName} {g.lastName}</span>
+                      {/* FR39 : moyen, frais et somme versée (remise faite avec B57) */}
+                      {texteRemise(g) && <span className="block text-sm text-neutral-600">{texteRemise(g)}</span>}
+                    </span>
                     <span className="font-bold text-primary-700 tabular-nums">{g.montantRecu != null ? `+${formatF(g.montantRecu)}` : '—'}</span>
+                    {gerant && g.moyenRemise && moyensProposes(t).length > 1 && (
+                      <ChangerMoyenGagnant tontineId={id} cycleId={cycleId} gagnant={g} proposes={moyensProposes(t)} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -333,7 +344,10 @@ export function TourPage() {
                 <ul className="mt-2 divide-y divide-neutral-100">
                   {cycle.distributionParMembre.map((d) => (
                     <li key={d.membreId} className="flex items-center justify-between py-2">
-                      <span className="text-sm text-neutral-800">{d.firstName} {d.lastName}</span>
+                      <span className="min-w-0">
+                        <span className="block text-sm text-neutral-800">{d.firstName} {d.lastName}</span>
+                        {texteRemise(d) && <span className="block text-xs text-neutral-500">{texteRemise(d)}</span>}
+                      </span>
                       <span className="text-sm font-bold tabular-nums">{formatF(d.montantNet)}</span>
                     </li>
                   ))}
@@ -598,6 +612,17 @@ function RemiseSheet({ tontineId, cycleId, numeroCycle, nbGagnants, onClose, onD
   // Jackpot complet : toutes les options donnent le même résultat, on montre seulement les montants
   const reference = complet ? a?.options.find((x) => x.possible && x.modeRemise !== 'ATTENDRE') ?? a?.options[0] : choisie?.o
   const attendre = !complet && choisie?.def.mode === 'ATTENDRE'
+  // FR39 : somme versée par moyen. L'aperçu la donne pour l'option par défaut ; pour une autre option, simulation
+  // du backend sur la part du gagnant. Aperçu d'avant B57 (sans moyens) : rien de plus
+  const parMoyenApercu = a?.moyensRemise ?? []
+  const brut = reference?.montantBeneficiaire ?? 0
+  const apercuAJour = parMoyenApercu.length > 0 && parMoyenApercu[0].montantBrut === brut
+  const simulation = useSimulationFrais(brut, { enabled: parMoyenApercu.length > 0 && !apercuAJour && !attendre })
+  const parMoyen = attendre || !parMoyenApercu.length ? [] : apercuAJour
+    ? parMoyenApercu
+    : simulation.data?.montant === brut
+      ? simulation.data.remise.filter((r) => parMoyenApercu.some((x) => x.moyen === r.moyen))
+      : []
 
   const remettre = () => {
     if (attendre) { onClose(); return }
@@ -700,6 +725,8 @@ function RemiseSheet({ tontineId, cycleId, numeroCycle, nbGagnants, onClose, onD
             </dl>
           )}
 
+          {parMoyen.length > 0 && <ApercuMoyens lignes={parMoyen} />}
+
           <button onClick={remettre} disabled={isPending || (!attendre && !reference)} className={clsx('w-full h-14 rounded-full text-[17px] font-bold disabled:opacity-50', attendre ? 'bg-neutral-100 text-neutral-900' : 'bg-primary-700 text-white')}>
             {isPending ? 'Remise…' : attendre ? 'Attendre' : `Remettre ${formatF(reference?.montantNet)}`}
           </button>
@@ -709,6 +736,31 @@ function RemiseSheet({ tontineId, cycleId, numeroCycle, nbGagnants, onClose, onD
         </div>
       )}
     </Modal>
+  )
+}
+
+/** FR39 : le gestionnaire change le moyen d'un gagnant après la remise (frais et versé recalculés par le backend) */
+function ChangerMoyenGagnant({ tontineId, cycleId, gagnant, proposes }: { tontineId: string; cycleId: string; gagnant: GagnantInfo; proposes: MoyenPaiement[] }) {
+  const [ouvert, setOuvert] = useState(false)
+  const { mutate, isPending } = useChangerMoyenGagnant()
+  const choisir = (moyen: MoyenPaiement) => {
+    if (moyen === gagnant.moyenRemise) { setOuvert(false); return }
+    mutate({ tontineId, cycleId, membreId: gagnant.membreId, moyen }, {
+      onSuccess: () => { setOuvert(false); toast.success('Moyen de réception changé') },
+      onError: (e) => toast.error(messageErreur(e, 'Le changement a échoué. Réessayez.')),
+    })
+  }
+  return (
+    <>
+      <button type="button" onClick={() => setOuvert(true)} aria-label={`Changer le moyen de ${gagnant.firstName}`}
+        className="h-11 px-3 rounded-full bg-white text-sm font-semibold text-primary-800 flex-shrink-0">
+        Changer
+      </button>
+      {ouvert && (
+        <ChoixMoyenRemiseModal titre={`Comment ${gagnant.firstName} reçoit le jackpot ?`} proposes={proposes} actuel={gagnant.moyenRemise}
+          enCours={isPending} note="Les frais et la somme versée seront recalculés." onChoisir={choisir} onClose={() => setOuvert(false)} />
+      )}
+    </>
   )
 }
 

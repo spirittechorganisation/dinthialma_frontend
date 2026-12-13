@@ -34,6 +34,8 @@ import { paymentMethodLabel } from '@/lib/paymentMethods'
 import { libelleMontant, compteARebours } from '@/lib/tontineLabels'
 import { CotisationStatut, CycleStatut, MembreStatut, TontineStatut } from '@/types/common'
 import { TontineType } from '@/types/tontine'
+import { MoyenRemiseMembre } from '@/components/pay/MoyenRemiseMembre'
+import { moyensProposes } from '@/lib/moyensPaiement'
 import type { Cotisation } from '@/types/cotisation'
 
 /**
@@ -334,12 +336,17 @@ export function FicheTontinePage() {
             </div>
           )}
 
+          {/* FR39 : moyen de réception préféré du membre (tontine créée avec B57) */}
+          {v.vue === 'COTISE' && maLigne?.monMembreId && !!maLigne.moyensRemise?.length && t.statut !== TontineStatut.TERMINEE && (
+            <MoyenRemiseMembre tontineId={id} membreId={maLigne.monMembreId} proposes={moyensProposes(maLigne)} prefere={maLigne.moyenRemisePrefere} />
+          )}
+
           {/* FR35 : demande de retrait par le membre (B42 lot 2) */}
           {v.vue === 'COTISE' && isEvent && maLigne && <RetraitMembre tontine={t} ligne={maLigne} />}
 
           {/* FR29 : épargne par membre (gestionnaire), puis répartition finale relue depuis /distribution */}
           {gerant && epargneEnCours && <EpargneParMembre tontineId={id} />}
-          {isEvent && v.vue !== 'LECTURE' && <RepartitionFinale tontineId={id} gerant={gerant} />}
+          {isEvent && v.vue !== 'LECTURE' && <RepartitionFinale tontineId={id} gerant={gerant} proposes={t.moyensRemise?.length ? moyensProposes(t) : undefined} />}
 
           {/* Rubriques */}
           <section className="bg-white rounded-3xl shadow-sm divide-y divide-neutral-100">

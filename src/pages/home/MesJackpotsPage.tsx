@@ -7,6 +7,7 @@ import { ArrowLeft, Trophy, CalendarClock, RotateCw, ChevronRight } from 'lucide
 import { useMesJackpots } from '@/hooks/useMe'
 import { InitialsAvatar } from '@/components/ui/Section'
 import { formatF, formatDateCourte } from '@/lib/format'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
 import type { JackpotAVenir } from '@/types/me'
 
 /** Quand / comment le jackpot arrive, en clair */
@@ -147,6 +148,13 @@ export function MesJackpotsPage() {
                         <span className="block text-xs text-neutral-500">
                           {r.nature === 'DISTRIBUTION_FINALE' ? 'Distribution finale' : `Tour ${r.numeroCycle ?? '—'}`}{r.dateRemise ? ` · ${formatDateCourte(r.dateRemise)}` : ''}
                         </span>
+                        {/* FR39 : somme versée selon le moyen (remise faite avec B57) */}
+                        {r.moyenRemise && r.montantVerse != null && (
+                          <span className="mt-1 block text-xs text-neutral-700">
+                            {formatF(r.montantVerse)} versés par {paymentMethodLabel(r.moyenRemise)}
+                            {(r.fraisRemise ?? 0) > 0 && <span className="block text-neutral-500">{formatF(r.fraisRemise)} de frais</span>}
+                          </span>
+                        )}
                       </button>
                     </li>
                   ))}

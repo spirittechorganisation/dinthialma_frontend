@@ -25,7 +25,9 @@ import { estSolde } from '@/lib/retraits'
 import { EpargneMembre } from '@/components/epargne/EpargneMembre'
 import { useTontine } from '@/hooks/useTontines'
 import { TontineType } from '@/types/tontine'
-import { AccountStatus, CotisationStatut, CycleStatut, MembreStatut } from '@/types/common'
+import { AccountStatus, CotisationStatut, CycleStatut, MembreStatut, TontineStatut } from '@/types/common'
+import { MoyenRemiseMembre } from '@/components/pay/MoyenRemiseMembre'
+import { moyensProposes } from '@/lib/moyensPaiement'
 
 const PILL: Record<CotisationStatut, { label: string; cls: string; icon: JSX.Element }> = {
   EN_ATTENTE: { label: 'En attente', cls: 'bg-amber-50 text-amber-800', icon: <Clock size={13} /> },
@@ -152,6 +154,11 @@ export function MembreFichePage() {
             <p className="mt-3 text-sm text-neutral-600">{nomPeriode(tontine, cycleEnCours)} : {payeCeTour ? 'payé ✓' : solde ? 'soldé, ne cotise plus' : 'pas encore payé'}</p>
           )}
         </section>
+
+        {/* FR39 : le gestionnaire choisit le moyen de réception à la place du membre (tontine créée avec B57) */}
+        {tontine && !!tontine.moyensRemise?.length && membre.statut !== MembreStatut.SORTI && tontine.statut !== TontineStatut.TERMINEE && (
+          <MoyenRemiseMembre tontineId={id} membreId={membreId} proposes={moyensProposes(tontine)} prefere={membre.moyenRemisePrefere} pourAutre />
+        )}
 
         {epargne && tontine && <EpargneMembre tontine={tontine} membreId={membreId} prenom={membre.user.firstName} />}
 

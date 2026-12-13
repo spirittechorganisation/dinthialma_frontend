@@ -153,7 +153,8 @@ async function cliquerN(user: User, bouton: () => HTMLElement, n: number) {
  * FR38 : écrans d'une rotative après l'objectif (« Recommandés ») :
  * montant et rythme, membres et calendrier, jackpot et réglages, commission, récapitulatif et nom.
  */
-const ROT = { montant: 1, quand: 2, jackpot: 3, commission: 4, recap: 5 }
+/** FR39 (accord du 12/12/2026) : moyens de paiement (5) et de réception (6) avant le récapitulatif */
+const ROT = { montant: 1, quand: 2, jackpot: 3, commission: 4, recap: 7 }
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -173,7 +174,7 @@ describe('[caractérisation] CreerTontinePage — tontine rotative', () => {
 
     expect(screen.getByRole('heading', { name: 'Pour quoi cotisez-vous ?' })).toBeInTheDocument()
     // FR38 : 7 écrans (avant : « Étape 1 sur 4 »)
-    expect(screen.getByLabelText('Étape 1 sur 7')).toBeInTheDocument()
+    expect(screen.getByLabelText('Étape 1 sur 9')).toBeInTheDocument() // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     expect(principal('Continuer')).toBeDisabled()
 
     await choisirObjectif(user, 'Marché')
@@ -205,7 +206,7 @@ describe('[caractérisation] CreerTontinePage — tontine rotative', () => {
     expect(carteJackpot()).toMatch(/^Jackpot50\.000Fremis chaque mois1cotisation par tour/) // 5 000 × 10 membres
 
     // FR38 : réglages recommandés, commission, puis récapitulatif avec le nom
-    await continuerN(user, 2)
+    await continuerN(user, 4) // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     expect(titre()).toBe('Récapitulatif')
     expect(screen.getByRole('textbox', { name: 'Nom de la tontine' })).toHaveValue('Ma tontine')
     // FR38 (accord du porteur du projet, 02/12/2026) : récapitulatif en tuiles. Avant :
@@ -283,6 +284,7 @@ describe('[caractérisation] CreerTontinePage — tontine rotative', () => {
     await user.type(screen.getByRole('textbox', { name: 'Valeur de la commission' }), '5')
     expect(screen.getByText('Vous prenez 5 % du jackpot, soit 12.000F par tour.')).toBeInTheDocument()
     await continuer(user)
+    await continuerN(user, 2) // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     const nom = screen.getByRole('textbox', { name: 'Nom de la tontine' })
     await user.clear(nom)
     await user.type(nom, '  Tontine des amis ')
@@ -398,7 +400,8 @@ describe('[caractérisation] CreerTontinePage — tontine rotative', () => {
 
 describe('[caractérisation] CreerTontinePage — tontine événementielle', () => {
   /** FR38 : écrans d'une épargne après l'objectif : montant et rythme, jusqu'à quand, commission, récapitulatif */
-  const EVT = { montant: 1, quand: 2, commission: 3, recap: 4 }
+  /** FR39 (accord du 12/12/2026) : moyens de paiement (4) et de réception (5) avant le récapitulatif */
+  const EVT = { montant: 1, quand: 2, commission: 3, recap: 6 }
   /** FR38 : la date de l'événement est sur l'écran « Jusqu'à quand ? », après le montant et le rythme */
   async function allerALaDate(user: User, objectif = 'Mariage') {
     await choisirObjectif(user, objectif)
@@ -415,7 +418,7 @@ describe('[caractérisation] CreerTontinePage — tontine événementielle', () 
     await choisirObjectif(user, 'Mariage')
     await continuer(user)
     // FR38 : écran 3 sur 6 (avant : « Étape 2 sur 3 », montant et date ensemble) ; « Montant libre » est un bouton
-    expect(screen.getByLabelText('Étape 3 sur 6')).toBeInTheDocument()
+    expect(screen.getByLabelText('Étape 3 sur 8')).toBeInTheDocument() // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     await user.click(within(screen.getByRole('radiogroup', { name: 'Montant' })).getByRole('radio', { name: 'Montant libre' }))
     expect(screen.queryByLabelText('Pavé numérique')).not.toBeInTheDocument()
     await user.type(screen.getByRole('textbox', { name: 'Minimum par cotisation (facultatif)' }), '2 000 F')
@@ -424,7 +427,7 @@ describe('[caractérisation] CreerTontinePage — tontine événementielle', () 
     await continuerN(user, EVT.recap - EVT.quand)
 
     expect(titre()).toBe('Récapitulatif')
-    expect(screen.getByLabelText('Étape 6 sur 6')).toBeInTheDocument()
+    expect(screen.getByLabelText('Étape 8 sur 8')).toBeInTheDocument() // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     // Changement voulu (FR23, validé par le responsable produit le 22/11/2026) : en événementielle, chacun
     // récupère ce qu'il a cotisé ; la fin de phrase dépend de l'objectif. Avant : « La cagnotte est partagée entre tous à la fin. »
     // FR38 (accord du porteur du projet, 02/12/2026) : récapitulatif en tuiles. Avant : recapitulatif() contenait
@@ -484,11 +487,11 @@ describe('[caractérisation] CreerTontinePage — tontine événementielle', () 
     const types = screen.getByRole('radiogroup', { name: 'Type' })
     expect(within(types).getByRole('radio', { name: 'Chacun son tour' })).toHaveAttribute('aria-checked', 'true')
     // FR38 : 7 écrans pour une rotative, 6 pour une épargne (avant : 4 et 3)
-    expect(screen.getByLabelText('Étape 2 sur 7')).toBeInTheDocument()
+    expect(screen.getByLabelText('Étape 2 sur 9')).toBeInTheDocument() // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
 
     await user.click(within(types).getByRole('radio', { name: 'Pour un événement' }))
 
-    expect(screen.getByLabelText('Étape 2 sur 6')).toBeInTheDocument()
+    expect(screen.getByLabelText('Étape 2 sur 8')).toBeInTheDocument() // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     expect(titre()).toBe('Comment fonctionne votre tontine ?')
   })
 
@@ -653,6 +656,7 @@ describe('[caractérisation] CreerTontinePage — messages de validation', () =>
     await user.click(screen.getByRole('radio', { name: '% du jackpot' }))
     expect(screen.getByText('Vous prenez 2.5 % du jackpot, soit 1.250F par tour.')).toBeInTheDocument()
     await continuer(user)
+    await continuerN(user, 2) // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     await user.click(principal('Créer la tontine'))
 
     await waitFor(() => expect(envois).toHaveLength(1))
@@ -670,6 +674,7 @@ describe('[caractérisation] CreerTontinePage — messages de validation', () =>
     await user.click(screen.getByRole('radio', { name: 'Aucune' }))
     expect(screen.getByText('Vous ne prenez aucune commission. Vous pourrez en ajouter une dans les Réglages.')).toBeInTheDocument()
     await continuer(user)
+    await continuerN(user, 2) // FR39 (accord du 12/12/2026) : deux écrans de moyens de paiement ajoutés
     await user.click(principal('Créer la tontine'))
 
     await waitFor(() => expect(envois).toHaveLength(1))

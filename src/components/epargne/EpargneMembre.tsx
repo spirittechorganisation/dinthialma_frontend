@@ -146,6 +146,12 @@ export function EpargneMembre({ tontine, membreId, prenom }: EpargneMembreProps)
                     <span className="block text-sm text-neutral-500 truncate">
                       {moyenRemise(r.methodePaiement).label} · remis le {formatDateCourte(r.dateRemise)}{annule ? ' · annulé' : ''}
                     </span>
+                    {/* FR39 : frais de l'opérateur et somme versée (retrait remis avec B57) */}
+                    {r.montantVerse != null && !annule && (
+                      <span className="block text-sm text-neutral-500 tabular-nums">
+                        {(r.fraisRemise ?? 0) > 0 ? `${formatF(r.fraisRemise)} de frais · ` : ''}{formatF(r.montantVerse)} versés
+                      </span>
+                    )}
                     {(annule ? r.motifAnnulation : r.motif)?.trim() && (
                       <span className="block text-sm italic text-neutral-600 truncate">{annule ? r.motifAnnulation : r.motif}</span>
                     )}
@@ -176,6 +182,7 @@ export function EpargneMembre({ tontine, membreId, prenom }: EpargneMembreProps)
           prenom={prenom}
           solde={soldeDispo}
           dateDebut={tontine.dateDebut}
+          remise={s}
         />
       )}
 

@@ -9,6 +9,7 @@ import type { Tontine, RythmeUnite } from './tontine'
 import type { Cotisation } from './cotisation'
 import type { CotisationStatut, MembreStatut, TontineStatut } from './common'
 import type { TourARemettre } from './dashboard'
+import type { MoyenPaiement, MoyensTontine, MontantsRemis } from './paiement'
 
 // ─── B01 : mon rôle dans chaque tontine ──────────────────────────────────────
 export type MonRole = 'GESTIONNAIRE' | 'MEMBRE' | 'GESTIONNAIRE_ET_MEMBRE' | 'LECTURE'
@@ -69,7 +70,7 @@ export interface EcheanceARegulariser {
   montant: number
 }
 
-export interface CotisantTontineSummary {
+export interface CotisantTontineSummary extends MoyensTontine {
   tontineId: string
   nom: string
   tontineType: Tontine['tontineType']
@@ -104,6 +105,8 @@ export interface CotisantTontineSummary {
   /** null : tontine non active, pas de tour en cours ou membership non actif (rien à payer) */
   cotisationDue: CotisationDue | null
   gestionnaire: { firstName: string; lastName: string; phone: string }
+  /** B57 : mon moyen de réception ; absent = espèces si proposées, sinon le premier proposé */
+  moyenRemisePrefere?: MoyenPaiement | null
 }
 
 export interface CotisantSummary {
@@ -209,7 +212,7 @@ export type ModeAccueil = 'COTISE' | 'GERE'
 // ─── B10 : mes jackpots (/me/jackpots) ───────────────────────────────────────
 export type ModeAttribution = 'ORDRE' | 'TIRAGE' | 'CHOIX'
 
-export interface JackpotRecu {
+export interface JackpotRecu extends MontantsRemis {
   tontineId: string
   tontineNom: string
   /** JACKPOT : tour d'une rotative ; DISTRIBUTION_FINALE : clôture d'une événementielle */

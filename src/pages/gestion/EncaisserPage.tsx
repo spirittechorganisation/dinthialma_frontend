@@ -23,17 +23,16 @@ import { EncaisserDesktop } from '@/pages/gestion/EncaisserDesktop'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { InitialsAvatar } from '@/components/ui/Section'
 import { PaymentMethodTiles } from '@/components/pay/PaymentMethodTiles'
-import { METHODE_PAR_DEFAUT, METHODES_DISPONIBLES } from '@/lib/paymentMethods'
+import { useMethodeEncaissement } from '@/hooks/useMoyensPaiement'
 import { AmountPad, BigAmount } from '@/components/pay/AmountPad'
 import { useGestionSummary } from '@/hooks/useMe'
 import { useTontine } from '@/hooks/useTontines'
 import { useRecapCycle, useAdminRecordCotisation } from '@/hooks/useCotisations'
 import { useCycle } from '@/hooks/useCycles'
 import { useOnline } from '@/hooks/useOnline'
-import { useLocalPreference } from '@/hooks/useLocalPreference'
 import { formatF } from '@/lib/format'
 import { erreurTontine, estJournaliere, nomPeriode, periodePayable, texteNonOuverte } from '@/lib/periodes'
-import { METHODE_ENCAISSEMENT_KEY, aPaye, avecEncaissementsRecents, avecSoldes, horsEncaissement, montantPrerempli, textePayes, type EncaissementRecent, type LigneEncaisser } from '@/lib/encaissement'
+import { aPaye, avecEncaissementsRecents, avecSoldes, horsEncaissement, montantPrerempli, textePayes, type EncaissementRecent, type LigneEncaisser } from '@/lib/encaissement'
 import { estSolde } from '@/lib/retraits'
 import { useMembres } from '@/hooks/useMembres'
 import { AccountStatus, CotisationStatut, MembreStatut } from '@/types/common'
@@ -399,8 +398,8 @@ function MontantForm({
   // Montant libre : pavé ouvert d'emblée sur le minimum ; la première touche le remplace (FR24)
   const [editMontant, setEditMontant] = useState(montantDefaut === 0 || montantMinimum != null)
   const [remplacer, setRemplacer] = useState(montantDefaut > 0)
-  // Dernier moyen utilisé pour encaisser sur cet appareil ; Espèces par défaut
-  const [methode, setMethode] = useLocalPreference<string>(METHODE_ENCAISSEMENT_KEY, METHODE_PAR_DEFAUT, METHODES_DISPONIBLES)
+  // FR39 : moyens acceptés par la tontine ; dernier moyen utilisé sur cet appareil s'il est accepté
+  const { acceptes, methode, setMethode } = useMethodeEncaissement(tontineId)
   const [plusOpen, setPlusOpen] = useState(false)
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
@@ -477,7 +476,7 @@ function MontantForm({
         </section>
 
         <section className="bg-white rounded-3xl shadow-sm p-4">
-          <PaymentMethodTiles value={methode} onChange={setMethode} />
+          <PaymentMethodTiles value={methode} onChange={setMethode} acceptes={acceptes} />
         </section>
 
         <section className="bg-white rounded-3xl shadow-sm">
