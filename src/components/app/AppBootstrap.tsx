@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { usePublicConfig, versionInferieure } from '@/hooks/usePublicConfig'
 import { chargerPreferences } from '@/lib/preferences'
 import { LogoIcon } from '@/components/ui/LogoIcon'
+import { usePWA } from '@/hooks/usePWA'
 import pkg from '../../../package.json'
 
 const BANDEAU_FERME_KEY = 'dinthialma_maj_recommandee_fermee'
@@ -24,6 +25,8 @@ export function AppBootstrap({ children }: { children: ReactNode }) {
   const { data: config } = usePublicConfig()
   const charge = useRef<string | null>(null)
   const [bandeauFerme, setBandeauFerme] = useState(lireBandeauFerme)
+  // FR40 : un simple reload servirait l'app gardée par le SW ; on force la récupération de la dernière version
+  const { forcerMiseAJour } = usePWA()
 
   useEffect(() => {
     if (user && charge.current !== user.sub) {
@@ -42,7 +45,7 @@ export function AppBootstrap({ children }: { children: ReactNode }) {
             Une nouvelle version de Dinthialma est disponible. Mettez à jour pour continuer.
           </p>
           <button
-            onClick={() => window.location.reload()}
+            onClick={() => { void forcerMiseAJour() }}
             className="mt-6 w-full h-14 rounded-full bg-primary-700 text-white text-[17px] font-bold inline-flex items-center justify-center gap-2"
           >
             <RefreshCw size={18} /> Mettre à jour
@@ -61,7 +64,7 @@ export function AppBootstrap({ children }: { children: ReactNode }) {
         <div role="status" className="fixed top-0 inset-x-0 z-[60] bg-primary-800 text-white pt-[env(safe-area-inset-top)]">
           <div className="max-w-lg mx-auto flex items-center gap-2 pl-4 pr-1 min-h-[48px]">
             <p className="flex-1 text-sm font-medium">Nouvelle version disponible</p>
-            <button onClick={() => window.location.reload()} className="h-9 px-3 rounded-full bg-white/15 text-sm font-semibold">
+            <button onClick={() => { void forcerMiseAJour() }} className="h-9 px-3 rounded-full bg-white/15 text-sm font-semibold">
               Mettre à jour
             </button>
             <button

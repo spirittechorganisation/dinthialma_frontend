@@ -37,6 +37,13 @@ export function PinLoginPage() {
     if (!phone) navigate('/login', { replace: true })
   }, [phone])
 
+  // Fin de l'animation d'erreur ; minuteur annulé si l'écran disparaît (sinon setState après démontage)
+  useEffect(() => {
+    if (!shake) return
+    const minuteur = setTimeout(() => setShake(false), 500)
+    return () => clearTimeout(minuteur)
+  }, [shake])
+
   const handleKey = async (key: string) => {
     if (isLoading || attente > 0) return
     if (key === 'del') { setPin((p) => p.slice(0, -1)); return }
@@ -53,7 +60,6 @@ export function PinLoginPage() {
       } catch (err) {
         setPin('')
         setShake(true)
-        setTimeout(() => setShake(false), 500)
 
         // FR31 (B53, SE07) : action selon le code ; le numéro reste mémorisé pour la connexion par mot de passe
         const action = actionPin(err)

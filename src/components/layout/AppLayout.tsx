@@ -3,7 +3,6 @@ import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
 import { MobileQuickActions } from './MobileQuickActions'
-import { PWABanner } from '@/components/shared/PWABanner'
 import { useAuth } from '@/hooks/useAuth'
 import { UserRole } from '@/types/common'
 import {
@@ -89,8 +88,6 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* FAB Quick Actions — mobile, Admin + Membre */}
       <MobileQuickActions />
 
-      {/* Bannière PWA */}
-      <PWABanner />
     </div>
   )
 }

@@ -1,48 +1,52 @@
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { usePWA } from '@/hooks/usePWA'
+import { estSaisieEnCours } from '@/pwa/miseAJour'
 import { X, Download, Share, RefreshCw } from 'lucide-react'
 
+/**
+ * Bandeau PWA, monté une fois à la racine du routeur (écrans publics compris : login, PIN, inscription).
+ *
+ * FR40 : la mise à jour est automatique (rechargement dès que le nouveau SW prend la main). Ce bandeau
+ * ne sert plus qu'à informer pendant une saisie en cours, où le rechargement est différé : il
+ * s'applique dès que l'utilisateur quitte l'écran.
+ */
 export function PWABanner() {
   const {
-    canInstall, isIOS, showIOSBanner, triggerInstall, dismissIOSBanner,
+    showInstallBanner, isIOS, showIOSBanner, triggerInstall, dismissIOSBanner, dismissInstallBanner,
     miseAJourDisponible, appliquerMiseAJour,
   } = usePWA()
   const { pathname } = useLocation()
+  const saisie = estSaisieEnCours(pathname)
 
-  // FR38 : rien pendant l'assistant de création (écrans sans défilement ; recharger effacerait la saisie)
-  if (pathname.startsWith('/creer')) return null
+  // Rechargement différé : appliqué à la sortie de la saisie
+  useEffect(() => {
+    if (miseAJourDisponible && !saisie) appliquerMiseAJour()
+  }, [miseAJourDisponible, saisie, appliquerMiseAJour])
 
-  // ─── Priorité 1 : mise à jour disponible ─────────────────────────────────
-  // Affiché dès qu'un nouveau build est prêt, même si l'app est installée.
-  // Bouton visible et persistant : l'utilisateur choisit quand recharger.
+  // ─── Mise à jour en attente pendant une saisie : petit bandeau non bloquant ──
+  // En haut et transparent aux appuis : l'assistant de création (FR38) tient sur un écran sans
+  // défilement, ses boutons sont en bas.
   if (miseAJourDisponible) {
     return (
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-50
-                   bg-primary-700 text-white rounded-2xl shadow-xl p-4 flex items-center gap-3 animate-slideUp"
+        className="fixed top-2 inset-x-0 z-50 flex justify-center px-4 pointer-events-none pt-[env(safe-area-inset-top)]"
       >
-        <span className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center flex-shrink-0">
-          <RefreshCw size={18} className="text-white" />
-        </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold">Nouvelle version disponible</p>
-          <p className="text-xs text-primary-200 mt-0.5">Mettez à jour pour profiter des dernières améliorations.</p>
-        </div>
-        <button
-          onClick={appliquerMiseAJour}
-          className="flex-shrink-0 h-9 px-4 rounded-full bg-white text-primary-800 text-xs font-bold
-                     hover:bg-primary-50 active:scale-[0.97] transition"
-        >
-          Mettre à jour
-        </button>
+        <p className="max-w-sm bg-primary-800/95 text-white text-xs font-medium rounded-full shadow-lg px-3 py-1.5 inline-flex items-center gap-1.5">
+          <RefreshCw size={12} className="flex-shrink-0" />
+          Nouvelle version prête — elle s'appliquera à la fin de votre saisie
+        </p>
       </div>
     )
   }
 
-  // ─── Priorité 2 : installation Android ───────────────────────────────────
-  if (canInstall) {
+  // FR38 : pas de bandeau d'installation pendant une saisie (écrans sans défilement)
+  if (saisie) return null
+
+  // ─── Installation Android / Chrome / Edge ────────────────────────────────
+  if (showInstallBanner) {
     return (
       <div className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-50 bg-white rounded-2xl shadow-xl border border-neutral-100 p-4 flex items-center gap-3 animate-slideUp">
         <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center flex-shrink-0">
@@ -60,7 +64,8 @@ export function PWABanner() {
             Installer
           </button>
           <button
-            onClick={dismissIOSBanner}
+            onClick={dismissInstallBanner}
+            aria-label="Fermer le bandeau d'installation"
             className="w-7 h-7 rounded-lg text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 flex items-center justify-center transition-colors"
           >
             <X size={14} />
@@ -70,7 +75,7 @@ export function PWABanner() {
     )
   }
 
-  // ─── Priorité 3 : instructions iOS ───────────────────────────────────────
+  // ─── Instructions iOS ────────────────────────────────────────────────────
   if (isIOS && showIOSBanner) {
     return (
       <div className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-50 bg-white rounded-2xl shadow-xl border border-neutral-100 p-4 animate-slideUp">
@@ -78,6 +83,7 @@ export function PWABanner() {
           <p className="text-sm font-semibold text-neutral-900">Installer Dinthialma</p>
           <button
             onClick={dismissIOSBanner}
+            aria-label="Fermer"
             className="w-6 h-6 rounded-lg text-neutral-400 hover:text-neutral-600 flex items-center justify-center"
           >
             <X size={13} />

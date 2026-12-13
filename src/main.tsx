@@ -1,3 +1,5 @@
+// FR40 : en premier — capte beforeinstallprompt / appinstalled avant le rendu React
+import './pwa/installPrompt'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'

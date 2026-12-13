@@ -1,6 +1,7 @@
 import type { AuthUser } from '@/types/user'
 import { APPAREIL_KEY } from '@/lib/appareil'
 import { UserRole } from '@/types/common'
+import { viderCachesRuntime } from '@/pwa/miseAJour'
 
 const ACCESS_TOKEN_KEY   = 'dinthialma_access_token'
 const REFRESH_TOKEN_KEY  = 'dinthialma_refresh_token'
@@ -152,6 +153,8 @@ export function clearAll(): void {
   localStorage.removeItem(PIN_CONFIGURED_KEY)
   localStorage.removeItem(CLIENT_TYPE_KEY)
   localStorage.removeItem(VERROU_KEY)
+  // FR40 : aucune donnée en cache du compte précédent (téléphone partagé)
+  void viderCachesRuntime()
 }
 
 // ─── Parsing JWT ──────────────────────────────────────────────────────────────
