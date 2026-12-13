@@ -967,9 +967,9 @@ export function CreerTontinePage() {
               </dl>
               <p className="mt-2 px-1 text-sm text-neutral-700">{phraseTotal}</p>
             </section>
-            {/* FR39 : une tuile par moyen choisi, pour payer et pour recevoir */}
-            <section className="bg-white rounded-3xl shadow-sm px-3 py-2 space-y-1.5" aria-label="Moyens de paiement">
-              <TuilesMoyens titre="Pour payer" moyens={moyensPaiement} />
+            {/* FR39 : une tuile par moyen choisi ; deux colonnes, moyens l'un sous l'autre */}
+            <section className="bg-white rounded-3xl shadow-sm px-3 py-2.5 grid grid-cols-2 gap-3" aria-label="Moyens de paiement">
+              <TuilesMoyens titre="Pour cotiser" moyens={moyensPaiement} />
               <TuilesMoyens titre="Pour recevoir" moyens={moyensRemise} />
             </section>
             <section className="bg-white rounded-3xl shadow-sm px-4 py-3">
@@ -1137,11 +1137,11 @@ function LigneRecap({ label, value }: { label: string; value: string }) {
 /** FR39 : une tuile par moyen choisi (récapitulatif) */
 function TuilesMoyens({ titre, moyens }: { titre: string; moyens: MoyenPaiement[] }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-[86px] flex-shrink-0 text-xs font-medium text-neutral-500">{titre}</span>
-      <ul aria-label={titre} className="flex-1 grid grid-cols-3 gap-1.5">
+    <div className="min-w-0">
+      <p className="mb-1.5 text-xs font-medium text-neutral-500">{titre}</p>
+      <ul aria-label={titre} className="space-y-1.5">
         {moyens.map((m) => (
-          <li key={m} className="h-9 rounded-xl bg-neutral-50 px-1.5 flex items-center gap-1.5 min-w-0">
+          <li key={m} className="h-9 rounded-xl bg-neutral-50 px-2 flex items-center gap-2 min-w-0">
             <PaymentLogo value={m} size={20} />
             <span className="text-[13px] font-semibold text-neutral-900 truncate">{paymentMethodLabel(m)}</span>
           </li>

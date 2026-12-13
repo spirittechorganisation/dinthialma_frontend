@@ -59,7 +59,8 @@ export function PaymentMethodTiles({ value, onChange, error, compact = false, ac
                   : selected ? 'border-primary-700 bg-primary-50' : 'border-neutral-200 bg-white hover:border-neutral-300',
               )}
             >
-              <PaymentLogo value={m.value} size={compact ? 30 : 44} className={clsx(!disponible && 'grayscale opacity-50')} />
+              {/* « Bientôt » (PI-SPI) : couleurs officielles ; « Non accepté » par la tontine : grisé */}
+              <PaymentLogo value={m.value} size={compact ? 30 : 44} className={clsx(!disponible && ouvert && 'grayscale opacity-50')} />
               <span className="min-w-0">
                 <span className={clsx('block font-semibold leading-tight', compact && 'text-sm truncate', disponible ? 'text-neutral-900' : 'text-neutral-400')}>{m.label}</span>
                 {!disponible && (

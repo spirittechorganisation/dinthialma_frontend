@@ -2,6 +2,7 @@
  * FR39 — Grandes cartes à cocher des moyens de paiement (Espèces, Wave, Orange Money) : logo, nom, exemple
  * chiffré par le backend ; sous la carte cochée, un complément facultatif (ex. le numéro du gestionnaire).
  * Même allure que les cartes de l'assistant (FR38) : zone tactile ≥ 64 px, bordure verte et coche.
+ * PI-SPI, pas encore ouvert, est montré en dernier dans ses couleurs officielles, sans coche ni clic.
  */
 import type { ReactNode } from 'react'
 import { clsx } from 'clsx'
@@ -9,6 +10,9 @@ import { Check } from 'lucide-react'
 import { PaymentLogo } from './PaymentLogo'
 import { paymentMethodLabel } from '@/lib/paymentMethods'
 import { MOYENS, type MoyenPaiement } from '@/types/paiement'
+
+/** Hauteur unique de toutes les cartes (PI-SPI comprise) : nom + 2 lignes de détail au plus */
+const HAUTEUR = { normale: 'h-[76px] px-3', compacte: 'h-[72px] px-3' }
 
 export function CartesMoyens({ label, value, onChange, details, complements, compact = false }: {
   label: string
@@ -42,12 +46,12 @@ export function CartesMoyens({ label, value, onChange, details, complements, com
               aria-checked={coche}
               aria-label={paymentMethodLabel(m)}
               onClick={() => basculer(m)}
-              className={clsx('relative w-full flex items-center gap-3 text-left active:scale-[0.99] transition', compact ? 'min-h-[60px] px-3 py-2' : 'min-h-[68px] p-3')}
+              className={clsx('relative w-full flex items-center gap-3 text-left active:scale-[0.99] transition', compact ? HAUTEUR.compacte : HAUTEUR.normale)}
             >
               <PaymentLogo value={m} size={compact ? 36 : 40} className={clsx(!coche && 'grayscale opacity-60')} />
               <span className="min-w-0 flex-1 pr-7">
                 <span className="block text-[16px] font-bold text-neutral-900 leading-tight">{paymentMethodLabel(m)}</span>
-                {details?.[m] && <span className="mt-0.5 block text-[13px] text-neutral-600 leading-snug">{details[m]}</span>}
+                {details?.[m] && <span className="mt-0.5 block text-[13px] text-neutral-600 leading-snug line-clamp-2">{details[m]}</span>}
               </span>
               <span
                 aria-hidden
@@ -63,6 +67,20 @@ export function CartesMoyens({ label, value, onChange, details, complements, com
           </div>
         )
       })}
+      {/* PI-SPI : annoncé, pas encore utilisable (non cliquable, hors des moyens envoyés) */}
+      <div
+        aria-disabled="true"
+        className={clsx(
+          'rounded-[20px] bg-white shadow-sm border-[3px] border-transparent flex items-center gap-3 cursor-default select-none',
+          compact ? HAUTEUR.compacte : HAUTEUR.normale,
+        )}
+      >
+        <PaymentLogo value="PI_SPI" size={compact ? 36 : 40} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-bold text-neutral-900 leading-tight">{paymentMethodLabel('PI_SPI')}</span>
+          <span className="mt-0.5 block text-[13px] text-neutral-500 leading-snug">Bientôt disponible</span>
+        </span>
+      </div>
     </div>
   )
 }
