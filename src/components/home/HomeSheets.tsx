@@ -5,6 +5,8 @@ import { Check, ChevronRight, Search, Trophy } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { InitialsAvatar } from '@/components/ui/Section'
 import { formatF, formatEcheance } from '@/lib/format'
+import { moyenRemiseEffectif, moyensProposes } from '@/lib/moyensPaiement'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
 import type { CotisantSummary, GestionSummary, ModeAccueil } from '@/types/me'
 
 // ─── « Pour quelle tontine ? » ───────────────────────────────────────────────
@@ -114,6 +116,10 @@ export function MontantsSheet({ isOpen, onClose, mode, cotisant, gestion, hidden
                       ) : (
                         <span className="block text-sm text-neutral-500">{t.toursPayes}/{t.toursTotal} tours payés</span>
                       )}
+                      {/* FR39 : moyen de réception (tontine créée avec B57) */}
+                      {t.moyensRemise?.length ? (
+                        <span className="block text-sm text-neutral-500">Je reçois par {paymentMethodLabel(moyenRemiseEffectif(t.moyenRemisePrefere, moyensProposes(t)))}</span>
+                      ) : null}
                       <span className="mt-1.5 block h-1.5 rounded-full bg-neutral-100 overflow-hidden">
                         <span className="block h-full bg-primary-600 rounded-full" style={{ width: `${pct}%` }} />
                       </span>

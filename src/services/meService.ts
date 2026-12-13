@@ -12,6 +12,7 @@ import { cotisationService } from './cotisationService'
 import { dashboardService } from './dashboardService'
 import { toPage, type CustomResponse, type RawPage, type PageResponse, type CotisationStatut } from '@/types/common'
 import type { Tontine, RythmeUnite } from '@/types/tontine'
+import type { MoyenPaiement, MontantAEnvoyer } from '@/types/paiement'
 import type { Cotisation } from '@/types/cotisation'
 import type { TontineStats } from '@/types/dashboard'
 import type {
@@ -68,6 +69,10 @@ interface RawCotisantTontine {
     echeanceId?: string; numeroEcheance?: number; nombreEcheances?: number; echeanceAt?: string; echeancesEnRetard?: number
   }
   gestionnaire?: { firstName?: string; lastName?: string; phone?: string }
+  /** Moyens de paiement et de réception (B57, B58) */
+  moyensPaiement?: MoyenPaiement[]; moyensRemise?: MoyenPaiement[]
+  numeroWave?: string | null; numeroOrangeMoney?: string | null
+  montantAEnvoyer?: MontantAEnvoyer | null; moyenRemisePrefere?: MoyenPaiement | null
 }
 interface RawSummary {
   totalCotiseValide?: number; totalEnAttente?: number; totalJackpotsRecus?: number
@@ -156,6 +161,13 @@ export const meService = {
         cotisationId: ouNull(t.cotisationDue.cotisationId),
         motifDernierRefus: ouNull(t.cotisationDue.motifDernierRefus),
       } : null,
+      // FR39 : moyens convenus (absents d'une ancienne réponse : espèces seules, voir lib/moyensPaiement)
+      moyensPaiement: t.moyensPaiement ?? null,
+      moyensRemise: t.moyensRemise ?? null,
+      numeroWave: ouNull(t.numeroWave),
+      numeroOrangeMoney: ouNull(t.numeroOrangeMoney),
+      montantAEnvoyer: ouNull(t.montantAEnvoyer),
+      moyenRemisePrefere: ouNull(t.moyenRemisePrefere),
       gestionnaire: {
         firstName: t.gestionnaire?.firstName ?? '',
         lastName: t.gestionnaire?.lastName ?? '',

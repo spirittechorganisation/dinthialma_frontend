@@ -13,6 +13,7 @@ import { dashboardHandlers } from './handlers/dashboard'
 import { codeListHandlers } from './handlers/codeList'
 import { usersHandlers } from './handlers/users'
 import { publicConfigHandlers } from './handlers/publicConfig'
+import { paiementHandlers } from './handlers/paiement'
 
 export const server = setupServer(
   ...authHandlers,
@@ -29,4 +30,5 @@ export const server = setupServer(
   ...codeListHandlers,
   ...usersHandlers,
   ...publicConfigHandlers,
+  ...paiementHandlers,
 )

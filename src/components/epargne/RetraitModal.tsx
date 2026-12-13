@@ -7,6 +7,10 @@
  *
  * FR35 — Avec `demande` : remise d'une demande du membre (B42 lot 2, PUT …/remettre). Nature et montant sont
  * ceux de la demande (un total = tout le solde), pas de motif ; moyen, référence et date comme une saisie.
+ *
+ * FR39 — Avec `remise` (solde lu avec B57) : seuls les moyens proposés par la tontine, le moyen préféré du membre
+ * présélectionné et envoyé seulement s'il est changé (le backend applique le préféré) ; frais et somme versée
+ * calculés par le backend (simulation pour un partiel, aperçu du solde pour un total). Le solde baisse du brut.
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -21,7 +25,11 @@ import {
   MOYENS_REMISE, dateRemisePourEnvoi, erreurRetrait, montantRetrait, moyenRemise, phraseRemise, verifierRetrait,
   type ErreurRetrait,
 } from '@/lib/retraits'
-import type { NatureRetrait, Retrait } from '@/types/retrait'
+import type { NatureRetrait, Retrait, SoldeEpargne } from '@/types/retrait'
+import type { MoyenPaiement, RemiseParMoyen } from '@/types/paiement'
+import { useSimulationFrais } from '@/hooks/useMoyensPaiement'
+import { moyenRemiseEffectif, remiseDe } from '@/lib/moyensPaiement'
+import { paymentMethodLabel } from '@/lib/paymentMethods'
 
 interface RetraitModalProps {
   isOpen: boolean
@@ -36,6 +44,14 @@ interface RetraitModalProps {
   demande?: Retrait
   /** Après une remise réussie */
   onDone?: () => void
+  /** FR39 : moyens de réception lus avec le solde (B57) ; absent ou vide = formulaire d'avant */
+  remise?: Pick<SoldeEpargne, 'moyenRemise' | 'moyensRemise'> | null
+}
+
+/** « 100F de frais Wave · 9.900F versés » / « Sans frais · 44.000F versés » */
+function texteFrais(r: RemiseParMoyen): string {
+  const frais = r.frais > 0 ? `${formatF(r.frais)} de frais ${paymentMethodLabel(r.moyen)}` : 'Sans frais'
+  return `${frais} · ${formatF(r.montantVerse)} versés`
 }
 
 /** 44000 → « 44.000 » (format de l'app, sans le F) */
@@ -43,7 +59,7 @@ const milliers = (n: number) => formatF(n).slice(0, -1)
 
 const champ = 'w-full h-12 px-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600'
 
-export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, solde, dateDebut, demande, onDone }: RetraitModalProps) {
+export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, solde, dateDebut, demande, onDone, remise }: RetraitModalProps) {
   const online = useOnline()
   const { mutate: saisir, isPending: saisieEnCours } = useSaisirRetrait()
   const { mutate: traiter, isPending: remiseEnCours } = useTraiterDemandeRetrait()
@@ -51,7 +67,12 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
   const [natureChoisie, setNature] = useState<NatureRetrait>('PARTIEL')
   const nature: NatureRetrait = demande?.nature ?? natureChoisie
   const [saisie, setSaisie] = useState('')
-  const [methode, setMethode] = useState<string>('CASH')
+  // FR39 : moyens proposés (B57) et moyen préféré du membre ; sans eux, les trois moyens et espèces comme avant
+  const parMoyenTotal = remise?.moyensRemise ?? []
+  const avecMoyens = parMoyenTotal.length > 0
+  const proposes: MoyenPaiement[] = avecMoyens ? parMoyenTotal.map((r) => r.moyen) : MOYENS_REMISE.map((m) => m.value)
+  const parDefaut: MoyenPaiement = avecMoyens ? moyenRemiseEffectif(remise?.moyenRemise, proposes) : 'CASH'
+  const [methode, setMethode] = useState<MoyenPaiement>(parDefaut)
   const [reference, setReference] = useState('')
   const [jour, setJour] = useState(() => aujourdhuiDakar())
   const [motif, setMotif] = useState('')
@@ -62,9 +83,16 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
   const montant = montantRetrait(nature, demande ? demande.montant : Number(saisie.replace(/\D/g, '')) || 0, solde)
   const affiche = saisie ? milliers(Number(saisie.replace(/\D/g, ''))) : ''
   const avecReference = moyenRemise(methode).reference
+  // Moyen envoyé : toujours avant B57 ; avec B57, seulement s'il diffère du préféré (appliqué par le backend)
+  const methodeEnvoyee = !avecMoyens || methode !== parDefaut ? methode : undefined
+  // Frais et versé : aperçu du solde pour un total, simulation du backend pour un partiel
+  const simulation = useSimulationFrais(montant, { delai: 400, enabled: avecMoyens && nature === 'PARTIEL' && montant > 0 })
+  const frais = !avecMoyens || montant <= 0 ? null : nature === 'TOTAL'
+    ? remiseDe(parMoyenTotal, methode)
+    : simulation.data?.montant === montant ? remiseDe(simulation.data.remise, methode) : null
 
   const fermer = () => {
-    setNature('PARTIEL'); setSaisie(''); setMethode('CASH'); setReference(''); setJour(aujourdhuiDakar()); setMotif('')
+    setNature('PARTIEL'); setSaisie(''); setMethode(parDefaut); setReference(''); setJour(aujourdhuiDakar()); setMotif('')
     setEtape('formulaire'); setControle(null); setErreur(null)
     onClose()
   }
@@ -85,7 +113,7 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
           tontineId,
           retraitId: demande.id,
           request: {
-            methodePaiement: methode,
+            methodePaiement: methodeEnvoyee,
             referenceTransaction: avecReference && reference.trim() ? reference.trim() : undefined,
             dateRemise: dateRemisePourEnvoi(jour),
           },
@@ -110,7 +138,7 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
           membreId,
           nature,
           ...(nature === 'PARTIEL' ? { montant } : {}),
-          methodePaiement: methode,
+          ...(methodeEnvoyee ? { methodePaiement: methodeEnvoyee } : {}),
           referenceTransaction: avecReference && reference.trim() ? reference.trim() : undefined,
           motif: motif.trim() || undefined,
           dateRemise: dateRemisePourEnvoi(jour),
@@ -172,7 +200,7 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
           <fieldset>
             <legend className="text-sm font-semibold text-neutral-700">Moyen de remise</legend>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
-              {MOYENS_REMISE.map((m) => (
+              {MOYENS_REMISE.filter((m) => proposes.includes(m.value)).map((m) => (
                 <button
                   key={m.value}
                   type="button"
@@ -184,6 +212,7 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
                 </button>
               ))}
             </div>
+            {frais && <p className="mt-1.5 text-sm text-neutral-600 tabular-nums">{texteFrais(frais)}</p>}
           </fieldset>
           {avecReference && (
             <input value={reference} onChange={(e) => setReference(e.target.value.slice(0, 30))} placeholder="Référence de la transaction" aria-label="Référence de la transaction" className={champ} />
@@ -224,6 +253,14 @@ export function RetraitModal({ isOpen, onClose, tontineId, membreId, prenom, sol
       ) : (
         <div className="space-y-4">
           <p className="text-[17px] leading-snug text-neutral-900">{phraseRemise({ prenom, montant, methode, nature, solde })}</p>
+          {frais && (
+            <p className="rounded-2xl bg-neutral-50 px-3 py-2.5 text-sm text-neutral-700">
+              {frais.frais > 0
+                ? `${prenom} reçoit ${formatF(frais.montantVerse)} (${formatF(frais.frais)} de frais ${paymentMethodLabel(methode)}).`
+                : `${prenom} reçoit ${formatF(frais.montantVerse)}, sans frais.`}
+              {` Le solde baisse de ${formatF(montant)}.`}
+            </p>
+          )}
           {jour !== aujourdhuiDakar() && <p className="text-sm text-neutral-500">Remis le {jour.split('-').reverse().join('/')} (report du cahier).</p>}
           <div className="grid grid-cols-2 gap-3">
             <button type="button" onClick={() => setEtape('formulaire')} disabled={isPending} className="h-12 rounded-full bg-neutral-100 font-semibold">Modifier</button>

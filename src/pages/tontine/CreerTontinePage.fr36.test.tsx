@@ -13,7 +13,7 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
 import { creerJwt } from '@/test/auth'
 import { uneTontine } from '@/test/factories/tontine'
-import { choisirObjectif, continuer, principal } from '@/test/pilotes/creation'
+import { choisirObjectif, continuer, passerMoyens, principal } from '@/test/pilotes/creation'
 import { UserRole } from '@/types/common'
 import { CreerTontinePage } from './CreerTontinePage'
 
@@ -52,6 +52,7 @@ async function epargne(user: User) {
 async function creer(user: User) {
   await continuer(user) // jusqu'à quand
   await continuer(user) // commission
+  await passerMoyens(user) // FR39 : moyens de paiement et de réception
   await user.click(principal('Créer la tontine'))
   await screen.findByText('Tontine créée ✓')
 }

@@ -6,6 +6,7 @@
  * `message` n'est jamais analysé, seulement affiché quand aucun texte front n'existe.
  */
 import { isAxiosError } from 'axios'
+import { listeMoyens } from './moyensPaiement'
 
 export type ApiErrorCode =
   // Génériques
@@ -41,6 +42,8 @@ export type ApiErrorCode =
   | 'RETRAIT_DEJA_EN_COURS' | 'RETRAIT_NOT_PENDING'
   // Reprise d'une épargne commencée sur un cahier (B41)
   | 'REPRISE_NON_AUTORISEE' | 'REPRISE_FIGEE' | 'REPRISE_DATE_INVALIDE' | 'TOUR_DE_REPRISE'
+  // Moyens de paiement et de réception (B57)
+  | 'METHODE_NON_ACCEPTEE' | 'MOYEN_REMISE_NON_ACCEPTE' | 'MOYENS_NON_MODIFIABLES'
   // Commissions (B30)
   | 'COMMISSION_ALREADY_EXISTS' | 'COMMISSION_PERCENTAGE_TOO_HIGH'
   // Clôture de tontine (B33 / TERMINEE)
@@ -133,6 +136,10 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   REMISE_AUTOMATIQUE_NON_DISPONIBLE: 'La remise automatique n’existe que pour une tontine « chacun son tour ».',
   COMMISSION_ALREADY_EXISTS: 'Cette commission existe déjà.',
   COMMISSION_PERCENTAGE_TOO_HIGH: 'La commission ne peut pas dépasser 100 %.',
+  // Moyens de paiement (B57) : la liste des moyens (data.moyensAcceptes) est ajoutée par messageErreur
+  METHODE_NON_ACCEPTEE: 'Ce moyen n’est pas accepté dans cette tontine.',
+  MOYEN_REMISE_NON_ACCEPTE: 'Ce moyen de réception n’est pas proposé dans cette tontine.',
+  MOYENS_NON_MODIFIABLES: 'Les moyens de paiement sont fixés au démarrage de la tontine : ils ne peuvent plus changer.',
   // Règle de retrait fixée au démarrage (B56)
   REGLE_RETRAIT_NON_MODIFIABLE: 'La règle de retrait est fixée au démarrage de l’épargne : elle ne peut plus changer.',
   // Demandes de retrait (B42 lot 2) ; les autres codes de retrait ont leur texte dans lib/retraits
@@ -163,5 +170,12 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
 /** Texte à afficher pour une erreur ; `repli` si ni texte front ni message serveur. */
 export function messageErreur(err: unknown, repli = 'Une erreur est survenue. Réessayez.'): string {
   const { code, serverMessage } = parseApiError(err)
+  if (code === 'METHODE_NON_ACCEPTEE' || code === 'MOYEN_REMISE_NON_ACCEPTE') {
+    const moyens = donneesErreur(err)?.moyensAcceptes
+    if (Array.isArray(moyens) && moyens.length) {
+      const liste = listeMoyens(moyens.filter((m): m is string => typeof m === 'string'))
+      return `${TEXTES[code]} ${code === 'METHODE_NON_ACCEPTEE' ? 'Moyens acceptés' : 'Moyens proposés'} : ${liste}.`
+    }
+  }
   return TEXTES[code] ?? (serverMessage || repli)
 }

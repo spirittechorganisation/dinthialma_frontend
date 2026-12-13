@@ -13,11 +13,10 @@ import { clsx } from 'clsx'
 import { ArrowLeft, Search, ChevronRight, PartyPopper, MousePointerClick, X } from 'lucide-react'
 import { InitialsAvatar } from '@/components/ui/Section'
 import { PaymentMethodTiles } from '@/components/pay/PaymentMethodTiles'
-import { METHODE_PAR_DEFAUT, METHODES_DISPONIBLES } from '@/lib/paymentMethods'
+import { useMethodeEncaissement } from '@/hooks/useMoyensPaiement'
 import { useAdminRecordCotisation } from '@/hooks/useCotisations'
 import { useOnline } from '@/hooks/useOnline'
-import { useLocalPreference } from '@/hooks/useLocalPreference'
-import { METHODE_ENCAISSEMENT_KEY, horsEncaissement, type LigneEncaisser } from '@/lib/encaissement'
+import { horsEncaissement, type LigneEncaisser } from '@/lib/encaissement'
 import { estSolde } from '@/lib/retraits'
 import { formatF } from '@/lib/format'
 import { erreurTontine } from '@/lib/periodes'
@@ -230,8 +229,8 @@ function FormulaireEncaissement({
   const online = useOnline()
   const { mutate: encaisser, isPending } = useAdminRecordCotisation()
   const [saisie, setSaisie] = useState(montantDefaut ? String(montantDefaut) : '')
-  // Dernier moyen utilisé pour encaisser sur cet appareil ; Espèces par défaut
-  const [methode, setMethode] = useLocalPreference<string>(METHODE_ENCAISSEMENT_KEY, METHODE_PAR_DEFAUT, METHODES_DISPONIBLES)
+  // FR39 : moyens acceptés par la tontine ; dernier moyen utilisé sur cet appareil s'il est accepté
+  const { acceptes, methode, setMethode } = useMethodeEncaissement(tontineId)
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -318,7 +317,7 @@ function FormulaireEncaissement({
         </label>
 
         {/* Moyen */}
-        <PaymentMethodTiles value={methode} onChange={setMethode} compact />
+        <PaymentMethodTiles value={methode} onChange={setMethode} compact acceptes={acceptes} />
 
         {/* Référence et note */}
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">

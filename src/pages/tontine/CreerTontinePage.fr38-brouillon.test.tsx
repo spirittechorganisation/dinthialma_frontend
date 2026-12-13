@@ -12,7 +12,7 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/render'
 import { creerJwt } from '@/test/auth'
 import { uneTontine } from '@/test/factories/tontine'
-import { choisir, choisirObjectif, continuer, principal, saisirPave, titreEcran } from '@/test/pilotes/creation'
+import { choisir, choisirObjectif, continuer, passerMoyens, principal, saisirPave, titreEcran } from '@/test/pilotes/creation'
 import { UserRole } from '@/types/common'
 import { CLE_BROUILLON } from './creation/brouillonCreation'
 import { CreerTontinePage } from './CreerTontinePage'
@@ -82,6 +82,7 @@ describe('FR38 — brouillon de création', () => {
     await continuer(user) // membres et calendrier
     await continuer(user) // jackpot (réglages recommandés)
     await continuer(user) // commission (aucune)
+    await passerMoyens(user) // FR39 : moyens de paiement et de réception
     await user.click(principal('Créer la tontine'))
 
     await waitFor(() => expect(envois).toHaveLength(1))
