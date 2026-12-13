@@ -42,6 +42,10 @@ function afficher(surcharge: Partial<Tontine> = {}, auth: 'gestionnaire' | 'memb
   return { ...rendu, envois }
 }
 
+/** Moyens d'une colonne (« Pour cotiser » / « Pour recevoir »), dans l'ordre */
+const moyens = (s: ReturnType<typeof within>, colonne: string) =>
+  within(s.getByRole('list', { name: colonne })).getAllByRole('listitem').map((l) => l.textContent)
+
 const section = async () => within((await screen.findByRole('heading', { name: 'Moyens de paiement' })).closest('section')!)
 
 beforeEach(() => {
@@ -54,8 +58,8 @@ describe('FR39 ReglagesTontinePage — moyens de paiement', () => {
     afficher()
     const s = await section()
 
-    expect(s.getByText('Pour payer').closest('div')).toHaveTextContent('Espèces et Wave')
-    expect(s.getByText('Pour recevoir').closest('div')).toHaveTextContent('Espèces et Orange Money')
+    expect(moyens(s, 'Pour cotiser')).toEqual(['Espèces', 'Wave'])
+    expect(moyens(s, 'Pour recevoir')).toEqual(['Espèces', 'Orange Money'])
     expect(s.getByText('Fixés au démarrage de la tontine.')).toBeInTheDocument()
     expect(s.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(s.getByRole('button', { name: 'Modifier le numéro Wave' })).toBeInTheDocument()
@@ -82,7 +86,7 @@ describe('FR39 ReglagesTontinePage — moyens de paiement', () => {
     afficher({}, 'membre')
     const s = await section()
 
-    expect(s.getByText('Pour payer').closest('div')).toHaveTextContent('Espèces et Wave')
+    expect(moyens(s, 'Pour cotiser')).toEqual(['Espèces', 'Wave'])
     expect(s.getByText('Wave du gestionnaire').closest('div')).toHaveTextContent('70 000 00 01')
     expect(s.queryByRole('button')).not.toBeInTheDocument()
   })
@@ -91,7 +95,7 @@ describe('FR39 ReglagesTontinePage — moyens de paiement', () => {
     afficher({ moyensPaiement: undefined, moyensRemise: undefined, numeroWave: undefined })
     const s = await section()
 
-    expect(s.getByText('Pour payer').closest('div')).toHaveTextContent('Espèces')
+    expect(moyens(s, 'Pour cotiser')).toEqual(['Espèces'])
     expect(s.queryByRole('button', { name: /Modifier le numéro/ })).not.toBeInTheDocument()
   })
 })

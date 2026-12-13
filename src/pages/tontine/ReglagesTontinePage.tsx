@@ -45,7 +45,8 @@ import { TYPES_COMMISSION, valeurCommission } from '@/lib/commissions'
 import type { PrioriteJackpot } from '@/types/priorite'
 import { isAxiosError } from 'axios'
 import { NumeroModal } from '@/components/pay/NumeroModal'
-import { listeMoyens, moyensAcceptes, moyensProposes } from '@/lib/moyensPaiement'
+import { moyensAcceptes, moyensProposes } from '@/lib/moyensPaiement'
+import { ColonnesMoyens } from '@/components/pay/ColonnesMoyens'
 import { paymentMethodLabel } from '@/lib/paymentMethods'
 
 const ORDRE: Record<string, string> = {
@@ -781,17 +782,10 @@ function SectionMoyens({ tontine: t, modifiable, online }: { tontine: Tontine; m
       onError: (e) => toast.error(messageErreur(e, "L'enregistrement a échoué. Réessayez.")),
     },
   )
-  const ligne = (k: string, val: React.ReactNode) => (
-    <div className="flex items-start justify-between gap-4 px-4 py-3">
-      <dt className="text-sm text-neutral-500">{k}</dt>
-      <dd className="text-sm font-semibold text-neutral-900 text-right">{val}</dd>
-    </div>
-  )
   return (
     <Section titre="Moyens de paiement">
-      <dl className="divide-y divide-neutral-100">
-        {ligne('Pour payer', listeMoyens(acceptes))}
-        {ligne('Pour recevoir', listeMoyens(moyensProposes(t)))}
+      <ColonnesMoyens cotiser={acceptes} recevoir={moyensProposes(t)} className="px-4 py-3" />
+      <dl className="divide-y divide-neutral-100 border-t border-neutral-100">
         {numeros.map(({ moyen, numero }) => (
           <div key={moyen} className="flex items-center justify-between gap-4 px-4 py-3">
             <dt className="text-sm text-neutral-500">{paymentMethodLabel(moyen)} du gestionnaire</dt>
