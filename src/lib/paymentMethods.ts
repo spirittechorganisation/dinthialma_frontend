@@ -36,12 +36,15 @@ const LABELS: Record<string, string> = {
 /**
  * Logos officiels servis depuis /public/moyens-paiement/. Un fichier absent affiche un repli
  * (pastille aux initiales) : il suffit de déposer le fichier pour que le logo apparaisse.
+ * Pictogrammes carrés fournis le 13/12/2026 : Wave, Orange Money et PI-SPI (logos officiels),
+ * Espèces (visuel « Espèces FCFA » entier, centré dans un carré transparent).
+ * nginx sert ces fichiers avec un cache immuable d'un an : pour changer un logo, changer le nom du fichier.
  */
 export const PAYMENT_LOGOS: Record<string, string> = {
-  WAVE: '/moyens-paiement/wave.svg',
-  ORANGE_MONEY: '/moyens-paiement/orange-money.svg',
-  PI_SPI: '/moyens-paiement/pispi.svg',
-  CASH: '/moyens-paiement/cash.svg',
+  WAVE: '/moyens-paiement/wave.png',
+  ORANGE_MONEY: '/moyens-paiement/orange-money-officiel.svg',
+  PI_SPI: '/moyens-paiement/pispi-officiel.png',
+  CASH: '/moyens-paiement/especes-fcfa.png',
 }
 
 export function paymentMethodLabel(value: string | null | undefined): string {

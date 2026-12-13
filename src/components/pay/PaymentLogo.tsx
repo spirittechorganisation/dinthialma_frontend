@@ -5,8 +5,8 @@ import { PAYMENT_LOGOS, paymentMethodLabel } from '@/lib/paymentMethods'
 
 /**
  * Logo d'un moyen de paiement, servi tel quel depuis /public/moyens-paiement/.
- * Les fichiers sont des logos complets (pictogramme carré 88 × 88 à gauche, puis le nom) :
- * on n'en montre que le pictogramme, le nom étant déjà écrit à côté là où le logo apparaît.
+ * Les fichiers sont des pictogrammes carrés, sans le nom (déjà écrit à côté là où le logo apparaît).
+ * Un fichier plus large serait rogné à droite : seul son carré de gauche resterait visible.
  * Fichier absent ou erreur de chargement : pastille avec les initiales.
  */
 export function PaymentLogo({ value, size = 40, className }: { value: string; size?: number; className?: string }) {
