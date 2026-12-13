@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -40,6 +40,13 @@ export function PinResetPage() {
   const [pinInput, setPinInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [pinError, setPinError] = useState(false)
+
+  // Codes différents : on repart de zéro après l'animation ; minuteur annulé si l'écran disparaît
+  useEffect(() => {
+    if (!pinError) return
+    const minuteur = setTimeout(() => { setPinError(false); setPinInput(''); setStep('newpin'); setNewPin('') }, 700)
+    return () => clearTimeout(minuteur)
+  }, [pinError])
   const [error, setError] = useState<string | null>(null)
   // OTP_RATE_LIMITED (SE07) : « Renvoyer le code » inactif jusqu'à cette date
   const [renvoiJusqua, setRenvoiJusqua] = useState<number | null>(null)
@@ -104,7 +111,6 @@ export function PinResetPage() {
     // Confirmation
     if (next !== newPin) {
       setPinError(true)
-      setTimeout(() => { setPinError(false); setPinInput(''); setStep('newpin'); setNewPin('') }, 700)
       toast.error('Les codes ne correspondent pas.')
       return
     }

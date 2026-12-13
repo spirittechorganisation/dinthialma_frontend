@@ -3,7 +3,7 @@
  * devienne un appareil de confiance : le PIN suffira ensuite pendant des mois, comme Wave ou Orange Money.
  * Mot de passe faux (INVALID_CREDENTIALS) : on le redemande, le PIN n'est pas créé.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { clsx } from 'clsx'
@@ -28,6 +28,13 @@ export function PinSetupPage() {
   const [pin, setPin] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(false)
+
+  // Codes différents : on repart de zéro après l'animation ; minuteur annulé si l'écran disparaît
+  useEffect(() => {
+    if (!error) return
+    const minuteur = setTimeout(() => { setError(false); setPin(''); setStep('create'); setFirstPin('') }, 700)
+    return () => clearTimeout(minuteur)
+  }, [error])
   const [motDePasse, setMotDePasse] = useState('')
   const [voirMotDePasse, setVoirMotDePasse] = useState(false)
   const [erreurMotDePasse, setErreurMotDePasse] = useState<string | null>(null)
@@ -55,7 +62,6 @@ export function PinSetupPage() {
 
     if (next !== firstPin) {
       setError(true)
-      setTimeout(() => { setError(false); setPin(''); setStep('create'); setFirstPin('') }, 700)
       toast.error('Les codes ne correspondent pas. Recommencez.')
       return
     }
