@@ -28,6 +28,8 @@ ENV VITE_API_URL=${VITE_API_URL}
 
 # BUILD_DATE varie à chaque run CI → invalide le cache Docker pour npm run build
 ARG BUILD_DATE
+# Commit du build (FR40) : affiché dans Paramètres et écrit dans version.json
+ARG GIT_SHA
 RUN npm run build
 
 

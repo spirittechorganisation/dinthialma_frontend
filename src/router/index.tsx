@@ -1,5 +1,5 @@
 import { lazy, Suspense, ReactNode } from 'react'
-import { createBrowserRouter, RouterProvider, Navigate, useParams } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Navigate, Outlet, useParams } from 'react-router-dom'
 import { Spinner } from '@/components/ui/Spinner'
 import { ProtectedRoute } from './ProtectedRoute'
 import { DesktopShell } from '@/components/layout/DesktopShell'
@@ -10,6 +10,7 @@ import { getAccessToken, getUserPhone, getPinConfigured, isTokenExpired, getAuth
 import { getHomePath } from '@/lib/homePath'
 import { useAuth } from '@/hooks/useAuth'
 import { isMobilePWA, hasSeenOnboarding } from '@/pages/OnboardingPage'
+import { PWABanner } from '@/components/shared/PWABanner'
 
 function S({ children }: { children: ReactNode }) {
   return (
@@ -84,6 +85,19 @@ function HomeRedirect() {
   return <Navigate to={getHomePath(roles)} replace />
 }
 
+/**
+ * Racine de toutes les routes (FR40) : le bandeau PWA (installation, mise à jour différée pendant
+ * une saisie) est présent partout, écrans publics compris (login, PIN, inscription).
+ */
+function Racine() {
+  return (
+    <>
+      <Outlet />
+      <PWABanner />
+    </>
+  )
+}
+
 /** Anciennes adresses de détail tontine (/admin|/member|/superadmin/tontines/:id) → fiche unique */
 function TontineRedirect() {
   const { id } = useParams()
@@ -140,7 +154,7 @@ const MesTontinesPage = lazy(() => import('@/pages/tontine/MesTontinesPage').the
 const HistoriquePage = lazy(() => import('@/pages/home/HistoriquePage').then(m => ({ default: m.HistoriquePage })))
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })))
 
-const router = createBrowserRouter([
+const router = createBrowserRouter([{ element: <Racine />, children: [
   // ── Démarrage intelligent ─────────────────────────────────────────────────
   { path: '/', element: <StartRoute /> },
 
@@ -338,7 +352,7 @@ const router = createBrowserRouter([
 
   // Catch-all → démarrage (accueil si connecté, PIN ou connexion sinon)
   { path: '*', element: <Navigate to="/" replace /> },
-])
+] }])
 
 export function Router() {
   return <RouterProvider router={router} />
