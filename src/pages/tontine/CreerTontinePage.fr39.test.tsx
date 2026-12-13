@@ -168,7 +168,7 @@ describe('FR39 — récapitulatif et corps envoyé', () => {
 
     expect(titreEcran()).toBe('Récapitulatif')
     const moyens = within(screen.getByRole('region', { name: 'Moyens de paiement' }))
-    expect(within(moyens.getByRole('list', { name: 'Pour payer' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Espèces', 'Wave'])
+    expect(within(moyens.getByRole('list', { name: 'Pour cotiser' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Espèces', 'Wave'])
     expect(within(moyens.getByRole('list', { name: 'Pour recevoir' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Wave', 'Orange Money'])
   })
 
