@@ -148,11 +148,12 @@ export function AdminEditCotisationModal({
           {...register('referenceTransaction')}
         />
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-1">
+          <label htmlFor="edit-cotisation-note" className="block text-sm font-medium text-neutral-700 mb-1">
             Note (optionnel)
           </label>
           <textarea
             {...register('note')}
+            id="edit-cotisation-note"
             rows={2}
             placeholder="Notes supplémentaires..."
             className="w-full px-4 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"

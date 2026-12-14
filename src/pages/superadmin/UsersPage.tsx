@@ -180,6 +180,7 @@ export function UsersPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Nom, téléphone, email…"
+              aria-label="Chercher un utilisateur"
               className="w-full h-11 pl-11 pr-4 text-[15px] border border-neutral-200 rounded-full bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white"
             />
           </div>

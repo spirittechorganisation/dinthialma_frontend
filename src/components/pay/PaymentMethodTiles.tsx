@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { clsx } from 'clsx'
 import { CheckCircle2 } from 'lucide-react'
 import { useCodeList } from '@/hooks/useCodeList'
@@ -34,11 +35,13 @@ export function PaymentMethodTiles({ value, onChange, error, compact = false, ac
     : PAYMENT_METHODS.map((m) => ({ value: m.value, label: m.label as string })))
     .filter((m) => !METHODES_RETIREES.includes(m.value))
     .sort((a, b) => ordreMethode(a.value) - ordreMethode(b.value))
+  // FR41 : le groupe porte le nom de sa légende ; l'erreur lui est reliée et annoncée
+  const id = useId()
 
   return (
     <fieldset>
-      <legend className="text-sm font-semibold text-neutral-700 mb-2">Moyen de paiement</legend>
-      <div role="radiogroup" className={clsx('grid gap-3', compact ? 'grid-cols-4 gap-2' : 'grid-cols-2')}>
+      <legend id={`${id}-legende`} className="text-sm font-semibold text-neutral-700 mb-2">Moyen de paiement</legend>
+      <div role="radiogroup" aria-labelledby={`${id}-legende`} aria-describedby={error ? `${id}-erreur` : undefined} className={clsx('grid gap-3', compact ? 'grid-cols-4 gap-2' : 'grid-cols-2')}>
         {methods.map((m) => {
           const ouvert = acceptes ? MOYENS_OUVERTS.includes(m.value) : estDisponible(m.value)
           const disponible = acceptes ? ouvert && acceptes.includes(m.value) : ouvert
@@ -63,6 +66,8 @@ export function PaymentMethodTiles({ value, onChange, error, compact = false, ac
               <PaymentLogo value={m.value} size={compact ? 30 : 44} className={clsx(!disponible && ouvert && 'grayscale opacity-50')} />
               <span className="min-w-0">
                 <span className={clsx('block font-semibold leading-tight', compact && 'text-sm truncate', disponible ? 'text-neutral-900' : 'text-neutral-400')}>{m.label}</span>
+                {/* FR41 : espace pour que le nom annoncé soit « Wave Non accepté », sans effet à l'écran (blocs) */}
+                {!disponible && ' '}
                 {!disponible && (
                   <span className="block text-xs text-neutral-400">
                     {ouvert ? 'Non accepté' : compact ? 'Bientôt' : 'Bientôt disponible'}
@@ -74,7 +79,7 @@ export function PaymentMethodTiles({ value, onChange, error, compact = false, ac
           )
         })}
       </div>
-      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      {error && <p id={`${id}-erreur`} role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </fieldset>
   )
 }
