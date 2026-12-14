@@ -50,7 +50,7 @@ export function AmountPad({ value, onChange, max = 100_000_000, remplacer = fals
   }, [])
 
   return (
-    <div className={`grid grid-cols-3 ${compact ? 'gap-1' : 'gap-2'}`} aria-label="Pavé numérique">
+    <div role="group" className={`grid grid-cols-3 ${compact ? 'gap-1' : 'gap-2'}`} aria-label="Pavé numérique">
       {KEYS.map((k) => (
         <button
           key={k}

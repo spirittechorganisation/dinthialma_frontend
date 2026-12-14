@@ -733,7 +733,7 @@ export function CreerTontinePage() {
               <section className="bg-white rounded-3xl shadow-sm p-3 grid grid-cols-2 gap-3">
                 <label className="block">
                   <span className="text-sm font-semibold text-neutral-700">Début</span>
-                  <input type="date" value={dateDebut} min={aujourdhui} aria-invalid={!!erreurDate} onChange={(e) => changerDateDebut(e.target.value)} className={clsx('mt-1 w-full h-12 px-3 rounded-2xl bg-neutral-100 text-[16px]', erreurDate && 'ring-2 ring-red-500')} />
+                  <input type="date" value={dateDebut} min={aujourdhui} aria-invalid={!!erreurDate} aria-describedby={erreurDate ? 'erreur-date-debut' : undefined} onChange={(e) => changerDateDebut(e.target.value)} className={clsx('mt-1 w-full h-12 px-3 rounded-2xl bg-neutral-100 text-[16px]', erreurDate && 'ring-2 ring-red-500')} />
                 </label>
                 <label className="block">
                   <span className="text-sm font-semibold text-neutral-700">Événement</span>
@@ -748,7 +748,7 @@ export function CreerTontinePage() {
                 </section>
                 <label className="block bg-white rounded-3xl shadow-sm p-4">
                   <span className="text-sm font-semibold text-neutral-700">Date de début</span>
-                  <input type="date" value={dateDebut} min={aujourdhui} aria-invalid={!!erreurDate} onChange={(e) => changerDateDebut(e.target.value)} className={clsx('mt-1 w-full h-12 px-4 rounded-2xl bg-neutral-100 text-[16px]', erreurDate && 'ring-2 ring-red-500')} />
+                  <input type="date" value={dateDebut} min={aujourdhui} aria-invalid={!!erreurDate} aria-describedby={erreurDate ? 'erreur-date-debut' : undefined} onChange={(e) => changerDateDebut(e.target.value)} className={clsx('mt-1 w-full h-12 px-4 rounded-2xl bg-neutral-100 text-[16px]', erreurDate && 'ring-2 ring-red-500')} />
                 </label>
               </>
             )}
@@ -1116,7 +1116,8 @@ export function CreerTontinePage() {
 function ErreurDate({ texte, onAujourdhui }: { texte: string; onAujourdhui: () => void }) {
   return (
     <div className="rounded-3xl bg-red-50 px-4 py-3">
-      <p role="alert" className="text-sm font-medium text-red-800">{texte}</p>
+      {/* FR41 : relié au champ Début (aria-describedby) */}
+      <p id="erreur-date-debut" role="alert" className="text-sm font-medium text-red-800">{texte}</p>
       <button type="button" onClick={onAujourdhui} className="mt-2 h-11 px-4 rounded-full bg-white text-sm font-semibold text-red-800">
         Commencer aujourd’hui
       </button>
