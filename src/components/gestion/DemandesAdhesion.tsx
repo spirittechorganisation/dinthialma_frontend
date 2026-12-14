@@ -82,6 +82,7 @@ export function DemandesAdhesion({ tontineId, online }: { tontineId?: string; on
           onChange={(e) => setMotif(e.target.value.slice(0, 500))}
           rows={2}
           placeholder="Motif (facultatif) : tontine complète, inconnu…"
+          aria-label="Motif du refus (facultatif)"
           className="w-full px-4 py-3 rounded-2xl bg-neutral-100 text-[16px] resize-none outline-none focus:ring-2 focus:ring-primary-600"
         />
         <div className="mt-4 grid grid-cols-2 gap-3">

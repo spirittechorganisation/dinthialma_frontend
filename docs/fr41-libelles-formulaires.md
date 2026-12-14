@@ -73,6 +73,31 @@ requise » sont reliées au champ et annoncées.
 Correction du diagnostic : j'avais rangé `NumeroModal` dans Payer et Encaisser, mais il sert en réalité à la
 création, à « Modifier la tontine » et aux Réglages.
 
+### Étape 3 : les autres formulaires
+
+| Écran | Champ | Correction |
+|---|---|---|
+| À valider › Demandes d'adhésion | motif du refus (texte indicatif seul) | `aria-label` « Motif du refus (facultatif) » |
+| Accueil › Choix de tontine (`TontinePickerSheet`) | recherche | `aria-label` « Chercher une tontine » |
+| Mes tontines | recherche | `aria-label` « Chercher une tontine » |
+| Invitation (`/q/t/…`) | message au gestionnaire | `aria-label` « Message pour le gestionnaire (facultatif) » |
+| Paramètres › Mes informations | Prénom, Nom, Email | erreurs sorties du libellé (le nom annoncé devenait « Prénom Au moins 2 caractères ») et reliées au champ, avec `aria-invalid`. Même rendu : l'erreur reste juste sous le champ |
+| Paramètres › Changer de numéro | nouveau numéro ; code SMS | `aria-label` « Nouveau numéro de téléphone » ; erreur reliée au champ de l'étape affichée, avec `aria-invalid` |
+| Paramètres › Modifier mon mot de passe | mot de passe actuel, nouveau | l'erreur est reliée au champ qu'elle concerne (« Indiquez votre mot de passe actuel. » ou « Au moins 8 caractères. ») ; un refus du serveur reste annoncé, sans désigner de champ |
+| Tours › Démarrer un tour | Fin | voir ci-dessous ; la date proposée et l'erreur « La fin doit être après le début. » (désormais annoncée) sont reliées au champ |
+| Super-admin › Utilisateurs | recherche | `aria-label` « Chercher un utilisateur » |
+| Super-admin › Référentiel | filtre par type (mobile) ; « Type * » | `aria-label` « Filtrer par type » ; `htmlFor` + `id`, erreur reliée et annoncée |
+
+**Démarrer un tour, champ Fin.** Le libellé englobait le texte « Fin », le bouton « Reprendre la date
+proposée » et le champ. Un `<label>` se rattache au premier élément de formulaire qu'il contient. Dès que le
+bouton apparaissait (date de fin modifiée) :
+
+- le champ Fin perdait son libellé ;
+- le bouton était annoncé « Fin Reprendre la date proposée ».
+
+L'enveloppe est maintenant une `div` (même rendu), et le texte « Fin » est un `<label htmlFor>` relié au
+champ.
+
 ## Tests ajoutés
 
 Tous les champs y sont cherchés par leur nom (`getByLabelText`, ou `getByRole` avec `name`). Aucun test
@@ -84,36 +109,30 @@ Tous les champs y sont cherchés par leur nom (`getByLabelText`, ou `getByRole` 
 | `src/components/shared/AdminEditCotisationModal.fr41.test.tsx` | 3 | les 4 champs par leur libellé et par rôle + nom ; « Montant invalide » relié et annoncé |
 | `src/components/pay/SaisiePaiement.fr41.test.tsx` | 8 | groupe « Moyen de paiement » et état sélectionné, moyen « Non accepté », erreur du groupe, pavé numérique, numéro de réception (libellé, note, erreur) |
 | `src/pages/tontine/CreerTontinePage.fr41.test.tsx` | 2 | dates par leur libellé ; erreur de date passée reliée au champ Début |
+| `src/components/gestion/DemandesAdhesion.fr41.test.tsx` | 1 | motif du refus par son nom |
+| `src/components/home/HomeSheets.fr41.test.tsx` | 1 | recherche du choix de tontine |
+| `src/pages/tontine/MesTontinesPage.fr41.test.tsx` | 1 | recherche de Mes tontines (7 tontines) |
+| `src/pages/qr/InvitationPage.fr41.test.tsx` | 1 | message au gestionnaire |
+| `src/pages/parametres/ParametresPage.fr41.test.tsx` | 3 | Mes informations (erreur reliée, nom inchangé), Changer de numéro, mot de passe (erreur sur le bon champ) |
+| `src/pages/tontine/ToursPage.fr41.test.tsx` | 3 | Début et Fin par leur libellé, date proposée reliée, nom « Fin » quand le bouton est affiché, erreur reliée et annoncée |
+| `src/pages/superadmin/Superadmin.fr41.test.tsx` | 2 | recherche d'utilisateurs, filtre par type, type de la nouvelle entrée |
 
-Tous ces tests échouaient avant la correction.
+Tous ces tests échouaient avant la correction. Aucun test `[caractérisation]` n'a été modifié.
 
-Contrôles à la fin de l'étape 2 :
+Contrôles à la fin de l'étape 3 :
 
 - `npm run typecheck` : 0 erreur ;
 - `npm run lint` : 0 erreur, 0 avertissement ;
 - `vite build` : OK ;
-- suite complète : 111 fichiers, 889 tests verts.
+- suite complète : 118 fichiers, 901 tests verts.
 
-## Formulaires restants (étape 3)
-
-| Écran | Champ | Correction prévue |
-|---|---|---|
-| Demandes d'adhésion | motif du refus (texte indicatif seul) | `aria-label` « Motif du refus (facultatif) » |
-| Choix de tontine (`HomeSheets`) | recherche | `aria-label` « Chercher une tontine » |
-| Mes tontines | recherche | `aria-label` « Chercher une tontine » |
-| Invitation | message au gestionnaire | `aria-label` « Message pour le gestionnaire (facultatif) » |
-| Paramètres › Changer de numéro | nouveau numéro | `aria-label` « Nouveau numéro de téléphone » ; erreur reliée |
-| Paramètres › Code SMS et Mot de passe | erreurs | reliées au champ |
-| Paramètres › Profil | erreurs placées dans le libellé (nom annoncé : « Prénom Prénom requis ») | sorties du libellé et reliées, même rendu |
-| Tours › Démarrer un tour | nom « Fin » qui inclut le bouton « Reprendre la date proposée » | `aria-labelledby` vers le texte « Fin » |
-| Super-admin › Utilisateurs | recherche | `aria-label` « Chercher un utilisateur » |
-| Super-admin › Codes | liste « type » sur mobile ; « Type * » sans `htmlFor` | `aria-label` « Filtrer par type » ; `htmlFor` + `id` |
-
-### Hors champs, à voir plus tard
+## Points restants (hors champs de formulaire)
 
 - `Stepper` (création › Membres, Réglages › rappels) : les boutons sont annoncés « Moins » et « Plus », sans
-  dire ce qu'ils changent.
-- Retraits : les erreurs sont annoncées (`role="alert"`) mais ne sont pas reliées au champ.
+  dire ce qu'ils changent. Il faudrait les nommer, par exemple « Moins de membres ».
+- Retraits (`RetraitModal`, `RetraitMembre`, `EpargneMembre`) : les erreurs sont annoncées (`role="alert"`)
+  mais ne sont pas reliées au champ.
+- Il n'y a pas d'outil automatique : un champ ajouté plus tard sans nom passerait inaperçu (voir ci-dessous).
 
 ## Outillage proposé (non installé)
 

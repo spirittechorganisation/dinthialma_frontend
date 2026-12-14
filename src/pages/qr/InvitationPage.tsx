@@ -124,6 +124,7 @@ export function InvitationPage() {
                       onChange={(e) => setMessage(e.target.value.slice(0, 300))}
                       rows={2}
                       placeholder="Un mot pour le gestionnaire (facultatif)"
+                      aria-label="Message pour le gestionnaire (facultatif)"
                       className="w-full px-4 py-3 rounded-2xl bg-white shadow-sm text-[16px] resize-none outline-none focus:ring-2 focus:ring-primary-600"
                     />
                     {demande.isError && (

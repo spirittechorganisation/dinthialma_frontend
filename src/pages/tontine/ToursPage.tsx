@@ -3,7 +3,7 @@
  * Gestionnaire en mode manuel sans tour en cours : « Démarrer le tour suivant ».
  * Desktop : détail du tour (T7) dans un panneau à droite ; /tontine/:id/tours/:cycleId ouvre cette page avec le panneau.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Panneau, PanneauVide } from '@/components/layout/Panneau'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
@@ -185,6 +185,11 @@ export function DemarrerTourSheet({ onClose, tontineId }: { onClose: () => void;
   const fin = finChoisie ?? finProposee
   const echeances = finChoisie ? [] : proposition.data?.echeances ?? []
   const invalide = !debut || (!!fin && fin < debut)
+  // FR41 : le champ Fin est nommé par « Fin » seul ; la date proposée et l'erreur lui sont reliées
+  const id = useId()
+  const finAvantDebut = !!fin && !!debut && fin < debut
+  const proposee = !finChoisie && !!finProposee
+  const descriptionFin = [proposee && `${id}-proposee`, finAvantDebut && `${id}-erreur`].filter(Boolean).join(' ') || undefined
 
   const valider = () => ouvrir(
     // Sans date choisie, le backend applique lui-même sa proposition
@@ -204,22 +209,23 @@ export function DemarrerTourSheet({ onClose, tontineId }: { onClose: () => void;
           <span className="text-sm font-semibold text-neutral-700">Début</span>
           <input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className="mt-1 w-full h-12 px-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600" />
         </label>
-        <label className="block">
+        {/* FR41 : pas de <label> englobant, il nommerait le bouton « Reprendre la date proposée » au lieu du champ */}
+        <div className="block">
           <span className="flex items-center justify-between text-sm font-semibold text-neutral-700">
-            Fin
+            <label htmlFor={`${id}-fin`}>Fin</label>
             {finChoisie && finProposee && (
               <button type="button" onClick={() => setFinChoisie(null)} className="text-sm font-semibold text-primary-800">Reprendre la date proposée</button>
             )}
           </span>
-          <input type="date" value={fin} min={debut} onChange={(e) => setFinChoisie(e.target.value || null)} className="mt-1 w-full h-12 px-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600" />
-        </label>
-        {!finChoisie && finProposee && (
-          <p className="rounded-2xl bg-primary-50 px-3 py-2 text-sm text-neutral-800">
+          <input type="date" value={fin} min={debut} onChange={(e) => setFinChoisie(e.target.value || null)} id={`${id}-fin`} aria-invalid={finAvantDebut || undefined} aria-describedby={descriptionFin} className="mt-1 w-full h-12 px-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600" />
+        </div>
+        {proposee && (
+          <p id={`${id}-proposee`} className="rounded-2xl bg-primary-50 px-3 py-2 text-sm text-neutral-800">
             Date proposée selon le rythme de la tontine
             {echeances.length > 1 ? ` : ${echeances.length} cotisations, la dernière avant ${formatEcheance(echeances[echeances.length - 1])}.` : '.'}
           </p>
         )}
-        {fin && debut && fin < debut && <p className="text-sm text-red-700">La fin doit être après le début.</p>}
+        {finAvantDebut && <p id={`${id}-erreur`} role="alert" className="text-sm text-red-700">La fin doit être après le début.</p>}
         <button
           onClick={valider}
           disabled={invalide || isPending}

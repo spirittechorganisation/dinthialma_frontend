@@ -2,7 +2,7 @@
  * A3 — Paramètres (gabarit « Paramètres » de Wave) : sections Compte · Partager · Aide · Sécurité · Application.
  * Remplace l'ancienne page Profil.
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -218,6 +218,11 @@ function InfosSheet({ initial, onClose, online }: { initial: { firstName: string
     email: v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) ? 'Email invalide' : null,
   }
   const invalide = Object.values(erreurs).some(Boolean)
+  // FR41 : erreurs sorties du libellé (elles entraient dans le nom du champ) et reliées au champ
+  const id = useId()
+  const aideErreur = (k: keyof typeof erreurs) => erreurs[k]
+    ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-${k}-erreur` }
+    : {}
   const { mutate, isPending } = useMutation({
     mutationFn: () => userService.updateProfile({ firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim() || undefined }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['profile'] }); toast.success('Enregistré'); onClose() },
@@ -227,17 +232,21 @@ function InfosSheet({ initial, onClose, online }: { initial: { firstName: string
     <Modal isOpen onClose={onClose} title="Mes informations" size="sm">
       <div className="space-y-3">
         {(['firstName', 'lastName'] as const).map((k) => (
-          <label key={k} className="block">
-            <span className="text-sm font-semibold text-neutral-700">{k === 'firstName' ? 'Prénom' : 'Nom'}</span>
-            <input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} autoCapitalize="words" className={champ} />
-            {erreurs[k] && <span className="text-sm text-red-700">{erreurs[k]}</span>}
-          </label>
+          <div key={k}>
+            <label className="block">
+              <span className="text-sm font-semibold text-neutral-700">{k === 'firstName' ? 'Prénom' : 'Nom'}</span>
+              <input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} autoCapitalize="words" className={champ} {...aideErreur(k)} />
+            </label>
+            {erreurs[k] && <span id={`${id}-${k}-erreur`} className="text-sm text-red-700">{erreurs[k]}</span>}
+          </div>
         ))}
-        <label className="block">
-          <span className="text-sm font-semibold text-neutral-700">Email (facultatif)</span>
-          <input value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} type="email" inputMode="email" className={champ} />
-          {erreurs.email && <span className="text-sm text-red-700">{erreurs.email}</span>}
-        </label>
+        <div>
+          <label className="block">
+            <span className="text-sm font-semibold text-neutral-700">Email (facultatif)</span>
+            <input value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} type="email" inputMode="email" className={champ} {...aideErreur('email')} />
+          </label>
+          {erreurs.email && <span id={`${id}-email-erreur`} className="text-sm text-red-700">{erreurs.email}</span>}
+        </div>
         <button onClick={() => mutate()} disabled={invalide || isPending || !online} className="w-full h-14 rounded-full bg-primary-700 text-white text-[17px] font-bold disabled:opacity-50">
           {isPending ? 'Enregistrement…' : 'Enregistrer'}
         </button>
@@ -257,6 +266,9 @@ function NumeroSheet({ onClose, online }: { onClose: () => void; online: boolean
   const attenteEnvoi = useCompteARebours(envoiJusqua)
   const local = toLocalPhone(numero)
   const e164 = `+221${local}`
+  // FR41 : erreur reliée au champ de l'étape affichée
+  const idErreur = useId()
+  const aideErreur = erreur ? { 'aria-invalid': true as const, 'aria-describedby': idErreur } : {}
 
   const envoyer = async () => {
     if (local.length !== 9) { setErreur('Numéro à 9 chiffres'); return }
@@ -294,9 +306,9 @@ function NumeroSheet({ onClose, online }: { onClose: () => void; online: boolean
           <p className="text-sm text-neutral-600">Un code sera envoyé par SMS sur le nouveau numéro.</p>
           <div className="flex gap-2">
             <span className="h-12 px-3 rounded-2xl bg-neutral-100 flex items-center font-semibold">+221</span>
-            <input value={numero} onChange={(e) => setNumero(e.target.value.replace(/[^\d ]/g, ''))} inputMode="tel" autoComplete="tel" placeholder="77 123 45 67" className="flex-1 h-12 px-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600" />
+            <input value={numero} onChange={(e) => setNumero(e.target.value.replace(/[^\d ]/g, ''))} inputMode="tel" autoComplete="tel" placeholder="77 123 45 67" aria-label="Nouveau numéro de téléphone" {...aideErreur} className="flex-1 h-12 px-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600" />
           </div>
-          {erreur && <p role="alert" className="text-sm text-red-700">{erreur}</p>}
+          {erreur && <p id={idErreur} role="alert" className="text-sm text-red-700">{erreur}</p>}
           <button onClick={envoyer} disabled={chargement || !online || attenteEnvoi > 0} className="w-full h-14 rounded-full bg-primary-700 text-white text-[17px] font-bold disabled:opacity-50">
             {chargement ? 'Envoi…' : attenteEnvoi > 0 ? `Nouveau code dans ${compteARebours(attenteEnvoi)}` : 'Recevoir le code'}
           </button>
@@ -304,8 +316,8 @@ function NumeroSheet({ onClose, online }: { onClose: () => void; online: boolean
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-neutral-600">Code envoyé au <b>{formatPhoneLocal(local)}</b>. Vous devrez ensuite vous reconnecter.</p>
-          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" autoFocus className={clsx(champ, 'text-center tracking-[0.4em] text-xl')} aria-label="Code reçu par SMS" />
-          {erreur && <p role="alert" className="text-sm text-red-700">{erreur}</p>}
+          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" autoFocus className={clsx(champ, 'text-center tracking-[0.4em] text-xl')} aria-label="Code reçu par SMS" {...aideErreur} />
+          {erreur && <p id={idErreur} role="alert" className="text-sm text-red-700">{erreur}</p>}
           <button onClick={verifier} disabled={chargement || code.length !== 6} className="w-full h-14 rounded-full bg-primary-700 text-white text-[17px] font-bold disabled:opacity-50">
             {chargement ? 'Vérification…' : 'Confirmer'}
           </button>
@@ -323,11 +335,17 @@ function MotDePasseSheet({ onClose, online }: { onClose: () => void; online: boo
   const [voir, setVoir] = useState(false)
   const [chargement, setChargement] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  // FR41 : champ auquel l'erreur se rapporte (null : refus du serveur, annoncé sans champ désigné)
+  const [erreurSur, setErreurSur] = useState<'ancien' | 'nouveau' | null>(null)
+  const idErreur = useId()
+  const aideErreur = (c: 'ancien' | 'nouveau') => erreur && erreurSur === c
+    ? { 'aria-invalid': true as const, 'aria-describedby': idErreur }
+    : {}
 
   const valider = async () => {
-    if (!ancien) { setErreur('Indiquez votre mot de passe actuel.'); return }
-    if (nouveau.length < 8) { setErreur('Au moins 8 caractères.'); return }
-    setChargement(true); setErreur(null)
+    if (!ancien) { setErreur('Indiquez votre mot de passe actuel.'); setErreurSur('ancien'); return }
+    if (nouveau.length < 8) { setErreur('Au moins 8 caractères.'); setErreurSur('nouveau'); return }
+    setChargement(true); setErreur(null); setErreurSur(null)
     try {
       await securiteService.changerMotDePasse(ancien, nouveau, autres)
       toast.success(autres ? 'Mot de passe modifié · autres appareils déconnectés' : 'Mot de passe modifié')
@@ -340,8 +358,8 @@ function MotDePasseSheet({ onClose, online }: { onClose: () => void; online: boo
   return (
     <Modal isOpen onClose={onClose} title="Modifier mon mot de passe" size="sm">
       <div className="space-y-3">
-        <input value={ancien} onChange={(e) => setAncien(e.target.value)} type={voir ? 'text' : 'password'} autoComplete="current-password" placeholder="Mot de passe actuel" className={champ} aria-label="Mot de passe actuel" />
-        <input value={nouveau} onChange={(e) => setNouveau(e.target.value)} type={voir ? 'text' : 'password'} autoComplete="new-password" placeholder="Nouveau mot de passe (8 caractères min.)" className={champ} aria-label="Nouveau mot de passe" />
+        <input value={ancien} onChange={(e) => setAncien(e.target.value)} type={voir ? 'text' : 'password'} autoComplete="current-password" placeholder="Mot de passe actuel" className={champ} aria-label="Mot de passe actuel" {...aideErreur('ancien')} />
+        <input value={nouveau} onChange={(e) => setNouveau(e.target.value)} type={voir ? 'text' : 'password'} autoComplete="new-password" placeholder="Nouveau mot de passe (8 caractères min.)" className={champ} aria-label="Nouveau mot de passe" {...aideErreur('nouveau')} />
         <label className="flex items-center gap-2 text-sm text-neutral-700">
           <input type="checkbox" checked={voir} onChange={(e) => setVoir(e.target.checked)} className="w-5 h-5 accent-primary-700" /> Afficher
         </label>
@@ -349,7 +367,7 @@ function MotDePasseSheet({ onClose, online }: { onClose: () => void; online: boo
           <input type="checkbox" checked={autres} onChange={(e) => setAutres(e.target.checked)} className="mt-0.5 w-5 h-5 accent-primary-700" />
           Déconnecter mes autres appareils
         </label>
-        {erreur && <p role="alert" className="text-sm text-red-700">{erreur}</p>}
+        {erreur && <p id={idErreur} role="alert" className="text-sm text-red-700">{erreur}</p>}
         <button onClick={valider} disabled={chargement || !online} className="w-full h-14 rounded-full bg-primary-700 text-white text-[17px] font-bold disabled:opacity-50">
           {chargement ? 'Enregistrement…' : 'Enregistrer'}
         </button>
