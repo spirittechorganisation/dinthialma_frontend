@@ -141,6 +141,7 @@ export function CodeListPage() {
           <select
             value={activeType}
             onChange={(e) => setActiveType(e.target.value as CodeListTypeEnum | 'TOUS')}
+            aria-label="Filtrer par type"
             className="w-full text-sm font-medium text-neutral-700 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-400"
           >
             <option value="TOUS">Tous ({allItems.length})</option>
@@ -323,11 +324,14 @@ export function CodeListPage() {
         <div className="space-y-4">
           {/* Type select */}
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+            <label htmlFor="code-list-type" className="block text-sm font-medium text-neutral-700 mb-1.5">
               Type *
             </label>
             <select
               {...createForm.register('type')}
+              id="code-list-type"
+              aria-invalid={createForm.formState.errors.type ? true : undefined}
+              aria-describedby={createForm.formState.errors.type ? 'code-list-type-erreur' : undefined}
               className="w-full px-3 py-2.5 text-sm border border-neutral-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary-300"
             >
               <option value="">Choisir un type…</option>
@@ -338,7 +342,7 @@ export function CodeListPage() {
               ))}
             </select>
             {createForm.formState.errors.type && (
-              <p className="mt-1 text-xs text-red-500">{createForm.formState.errors.type.message}</p>
+              <p id="code-list-type-erreur" role="alert" className="mt-1 text-xs text-red-500">{createForm.formState.errors.type.message}</p>
             )}
           </div>
 

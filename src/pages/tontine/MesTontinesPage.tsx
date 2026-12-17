@@ -140,7 +140,7 @@ export function MesTontinesPage() {
         {tontines.length > 6 && (
           <div className="relative lg:max-w-md">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une tontine"
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une tontine" aria-label="Chercher une tontine"
               className="w-full h-12 pl-11 pr-4 rounded-2xl bg-white shadow-sm text-[16px] outline-none focus:ring-2 focus:ring-primary-600" />
           </div>
         )}

@@ -43,6 +43,7 @@ export function TontinePickerSheet({ isOpen, onClose, title = 'Pour quelle tonti
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Chercher une tontine"
+            aria-label="Chercher une tontine"
             className="w-full h-12 pl-10 pr-4 rounded-2xl bg-neutral-100 text-[16px] outline-none focus:ring-2 focus:ring-primary-600"
           />
         </div>
