@@ -1,12 +1,12 @@
 import { useContext, createContext, useState, ReactNode, useCallback } from 'react'
 import { UserRole } from '@/types/common'
-import { AuthUser, AuthContextType } from '@/types/user'
+import { AuthUser, AuthContextType, PinSetupResponse } from '@/types/user'
 import {
   getAccessToken,
   storeSession, clearAccessToken,
   getAuthUser, isTokenExpired,
   setPinConfigured, detectClientType,
-  getRefreshToken, getClientType, clearAll, verrouillerSession, setTokens, getUserPhone,
+  getRefreshToken, getClientType, clearAll, verrouillerSession, setTokens,
 } from '@/lib/tokenStorage'
 import { describeDevice } from '@/lib/device'
 import { getAppareilId } from '@/lib/appareil'
@@ -95,11 +95,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // ─── Setup PIN ─────────────────────────────────────────────────────────────
-  // B53 : avec le mot de passe, le backend ouvre une nouvelle session hors ligne pour cet appareil et révoque
-  // celle du jeton reçu à la connexion, sans renvoyer de jetons. Le front se reconnecte donc aussitôt avec le PIN
-  // qui vient d'être créé, sinon le prochain renouvellement échouerait et déconnecterait l'utilisateur.
+  // B53/B55 : avec le mot de passe, le backend ouvre une nouvelle session hors ligne pour cet appareil, révoque
+  // celle du jeton reçu à la connexion et renvoie les jetons de la nouvelle session (FR44) : on les enregistre
+  // comme après /login-pin. Sans jetons (pas de confiance), la session en cours reste valable.
   const setupPin = useCallback(async (pin: string, confirmPin: string, motDePasse?: string): Promise<boolean> => {
-    const { data } = await api.post<{ data?: { confiance?: boolean; access_token?: string; refresh_token?: string } | null }>('/v1/auth/pin/setup', {
+    const { data } = await api.post<{ data?: PinSetupResponse | null }>('/v1/auth/pin/setup', {
       pin,
       confirmPin,
       ...(motDePasse ? { motDePasse } : {}),
@@ -109,23 +109,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     setPinConfigured(true)
     const reponse = data?.data
-    const confiance = !!reponse?.confiance
     if (reponse?.access_token && reponse.refresh_token) {
       setTokens(reponse.access_token, reponse.refresh_token)
       setUser(getAuthUser(reponse.access_token))
-    } else if (confiance) {
-      const phone = getUserPhone()
-      if (phone) {
-        try {
-          const { data: pinData } = await api.post<{ data: { access_token: string; refresh_token: string } }>('/v1/auth/login-pin', {
-            phone, pin, clientType: detectClientType(), deviceInfo: describeDevice(), appareilId: getAppareilId(),
-          })
-          setTokens(pinData.data.access_token, pinData.data.refresh_token)
-          setUser(getAuthUser(pinData.data.access_token))
-        } catch { /* le PIN est créé ; au pire, le prochain renouvellement renverra vers la connexion */ }
-      }
     }
-    return confiance
+    return !!reponse?.confiance
   }, [])
 
   // ─── Renouvellement silencieux ─────────────────────────────────────────────

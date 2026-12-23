@@ -78,13 +78,9 @@ describe('FR31 PinSetupPage', () => {
     expect(envois.every((e) => e.pin === '482913')).toBe(true)
   })
 
-  it('après la création, reconnexion par le PIN : les jetons de la nouvelle session remplacent ceux de la connexion', async () => {
-    // B53 : pin/setup avec mot de passe révoque la session du jeton reçu à la connexion, sans renvoyer de jetons
-    const loginsPin: Record<string, unknown>[] = []
-    server.use(http.post(`${API}/v1/auth/login-pin`, async ({ request }) => {
-      loginsPin.push((await request.json()) as Record<string, unknown>)
-      return ok({ access_token: creerJwt([UserRole.MEMBER]), refresh_token: 'refresh-session-confiance' })
-    }))
+  it('confiance sans jetons : aucune reconnexion par le PIN (FR44), la session en cours est gardée', async () => {
+    let loginsPin = 0
+    server.use(http.post(`${API}/v1/auth/login-pin`, () => { loginsPin++; return ok({}) }))
     const { user } = afficher([() => ok({ confiance: true })])
 
     await user.keyboard('482913')
@@ -93,9 +89,8 @@ describe('FR31 PinSetupPage', () => {
     await user.click(screen.getByRole('button', { name: 'Créer mon code secret' }))
 
     await screen.findByText('Code secret créé : ce téléphone se souviendra de vous.')
-    expect(loginsPin).toHaveLength(1)
-    expect(loginsPin[0]).toMatchObject({ phone: '221700000001', pin: '482913', appareilId: getAppareilId() })
-    expect(getRefreshToken()).toBe('refresh-session-confiance')
+    expect(loginsPin).toBe(0)
+    expect(getRefreshToken()).toBe('refresh-test')
   })
 
   it('jetons renvoyés par pin/setup : pris directement, sans reconnexion', async () => {
