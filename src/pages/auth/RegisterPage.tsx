@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { zPhone, zNom } from '@/lib/validation'
@@ -52,10 +52,12 @@ export function RegisterPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [phone, setPhone] = useState(preFillPhone)
   const [error, setError] = useState<string | null>(null)
-  // OTP_RATE_LIMITED (SE07) : « Renvoyer le code » inactif jusqu'à cette date
-  const [renvoiJusqua, setRenvoiJusqua] = useState<number | null>(null)
+  // OTP_RATE_LIMITED (SE07) : envoi inactif jusqu'à cette date, pour ce numéro seulement (FR43)
+  const [attente, setAttente] = useState<{ numero: string; jusqua: number } | null>(null)
+  const attentePour = (numero: string) => (attente?.numero === numero ? attente.jusqua : null)
 
   const form1 = useForm<Step1Data>({ resolver: zodResolver(step1Schema), defaultValues: { phone: preFillPhone || '+221' } })
+  const numeroSaisi = useWatch({ control: form1.control, name: 'phone' })
   const form2 = useForm<Step2Data>({ resolver: zodResolver(step2Schema) })
   const form3 = useForm<Step3Data>({ resolver: zodResolver(step3Schema) })
 
@@ -67,7 +69,7 @@ export function RegisterPage() {
       setStep(2)
     } catch (err: unknown) {
       const e = erreurOtp(err, "Impossible d'envoyer le code. Vérifiez votre numéro.")
-      if (e.attente) setRenvoiJusqua(finAttente(e.attente))
+      if (e.attente) setAttente({ numero: p, jusqua: finAttente(e.attente) })
       setError(e.texte)
     }
   }
@@ -132,7 +134,7 @@ export function RegisterPage() {
             type="tel" inputMode="tel" autoComplete="tel" placeholder="77 000 00 00" icon={<Phone size={16}/>}
             error={form1.formState.errors.phone?.message}/>
           {error && <AuthAlert>{error}</AuthAlert>}
-          <BoutonEnvoiCode jusqua={renvoiJusqua} loading={form1.formState.isSubmitting}>Recevoir le code SMS</BoutonEnvoiCode>
+          <BoutonEnvoiCode jusqua={attentePour(numeroSaisi)} onFin={() => setError(null)} loading={form1.formState.isSubmitting}>Recevoir le code SMS</BoutonEnvoiCode>
         </form>
       )}
 
@@ -151,7 +153,7 @@ export function RegisterPage() {
           <Button type="submit" className="w-full" size="lg" loading={form2.formState.isSubmitting}>
             Vérifier le code
           </Button>
-          <RenvoyerCode jusqua={renvoiJusqua} onClick={() => { setError(null); form1.handleSubmit(onStep1)() }} />
+          <RenvoyerCode jusqua={attentePour(phone)} onClick={() => { setError(null); form1.handleSubmit(onStep1)() }} />
         </form>
       )}
 

@@ -42,13 +42,36 @@ describe('FR43 bouton du code SMS', () => {
     expect(bouton).toBeDisabled()
     expect(screen.getByText(/^Nouveau code possible dans \d s\.$/)).toHaveAttribute('aria-live', 'polite')
 
+    expect(screen.getByText(/^Trop de codes demandés pour ce numéro/)).toBeInTheDocument()
+
     const reactive = await screen.findByRole('button', { name: 'Recevoir le code SMS' }, { timeout: 4000 })
     expect(reactive).toBeEnabled()
     expect(screen.getByText('Vous pouvez demander un nouveau code.')).toHaveAttribute('aria-live', 'polite')
+    // Le message de la limite disparaît avec l'attente
+    expect(screen.queryByText(/Trop de codes demandés/)).not.toBeInTheDocument()
 
     await user.click(reactive)
     expect(await screen.findByLabelText('Code de vérification')).toBeInTheDocument()
     expect(envois).toBe(2)
+  })
+
+  it('autre numéro : bouton réactivé, message effacé ; retour au numéro limité : de nouveau grisé', async () => {
+    server.use(http.post(`${API}/v1/auth/register/send-otp`, () =>
+      erreur(429, 'OTP_RATE_LIMITED', 'Trop de demandes', { retryAfterSeconds: 1800 })))
+    const { user } = afficher()
+    const champ = screen.getByLabelText('Numéro de téléphone')
+
+    await user.type(champ, '700000001')
+    await user.click(screen.getByRole('button', { name: 'Recevoir le code SMS' }))
+    expect(await screen.findByRole('button', { name: /^Nouveau code dans (30:00|29:59)$/ })).toBeDisabled()
+    expect(screen.getByText(/^Trop de codes demandés pour ce numéro/)).toBeInTheDocument()
+
+    await user.type(champ, '{Backspace}2')
+    expect(await screen.findByRole('button', { name: 'Recevoir le code SMS' })).toBeEnabled()
+    expect(screen.queryByText(/Trop de codes demandés/)).not.toBeInTheDocument()
+
+    await user.type(champ, '{Backspace}1')
+    expect(await screen.findByRole('button', { name: /^Nouveau code dans (30:00|29:59)$/ })).toBeDisabled()
   })
 
   it('sans limite : le bouton reste « Recevoir le code SMS », rien n’est annoncé', async () => {
