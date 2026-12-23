@@ -19,6 +19,21 @@ body {
   overscroll-behavior: none;
 }
 
+/*
+ * Champs remplis par le navigateur (mot de passe, numéro enregistrés) : Chrome peint son propre fond (bleu clair)
+ * sur l'<input> seul. Nos champs sont souvent transparents dans un cadre arrondi (avec l'œil du mot de passe) :
+ * ce fond s'arrêtait au bouton et débordait des coins. On garde le fond du cadre (transition qui ne se termine
+ * jamais) et la couleur du texte habituelle.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: theme('colors.neutral.900');
+  caret-color: theme('colors.neutral.900');
+  transition: background-color 100000s ease-in-out 0s;
+}
+
 /* Safe area iOS (notch / home indicator) */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
