@@ -10,8 +10,9 @@ import { toast } from 'sonner'
 import { clsx } from 'clsx'
 import {
   ArrowLeft, Eye, EyeOff, UserPlus, Info, Users, RefreshCw, Settings, Trophy, ChevronRight,
-  CreditCard, ListChecks, Send, CalendarClock, Play, Lock, RotateCw, Clock, CheckCircle2, AlertTriangle, Download, XCircle, Star,
+  CreditCard, ListChecks, Send, CalendarClock, Play, Lock, RotateCw, Clock, CheckCircle2, AlertTriangle, Download, XCircle, Star, Wallet,
 } from 'lucide-react'
+import { useCaisse } from '@/hooks/useCaisse'
 import { InitialsAvatar } from '@/components/ui/Section'
 import { ChipRow, FilterChip } from '@/components/ui/ChipRow'
 import { telechargerCsv } from '@/lib/exportCsv'
@@ -108,6 +109,8 @@ export function FicheTontinePage() {
   const epargneEnCours = t?.tontineType === TontineType.EVENEMENTIELLE
     && (t?.statut === TontineStatut.ACTIVE || t?.statut === TontineStatut.SUSPENDUE)
   const cotisant = useCotisantSummary(v.vue === 'COTISE')
+  // FR07 (B29) : rubrique Caisse ; membre sans le droit (403 CAISSE_NON_VISIBLE) : rubrique masquée, sans erreur
+  const caisse = useCaisse(id, v.vue !== 'LECTURE')
   const maLigne = cotisant.data?.tontines.find((l) => l.tontineId === id)
 
   const statuts = FILTRES.find((f) => f.id === filtre)?.statuts ?? []
@@ -352,6 +355,9 @@ export function FicheTontinePage() {
           <section className="bg-white rounded-3xl shadow-sm divide-y divide-neutral-100">
             <Rubrique to={`/tontine/${id}/membres`} icon={<Users size={20} />} label="Membres" value={String(t.nombreMembresActuels)} />
             <Rubrique to={`/tontine/${id}/tours`} icon={<RefreshCw size={20} />} label={isEvent ? 'Périodes' : 'Tours'} value={periodeEnCours ? `${periodeEnCours} en cours` : undefined} />
+            {caisse.data && !brouillon && (
+              <Rubrique to={`/tontine/${id}/caisse`} icon={<Wallet size={20} />} label="Caisse" value={hidden ? '••••••' : formatF(caisse.data.commune.solde)} />
+            )}
             {gerant && <Rubrique to={`/tontine/${id}/reglages`} icon={<Settings size={20} />} label="Réglages" />}
             {prochainsGagnants.length > 0 && (
               <div className="flex items-center gap-3 px-4 min-h-[56px]">

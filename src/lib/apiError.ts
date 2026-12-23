@@ -44,6 +44,8 @@ export type ApiErrorCode =
   | 'REPRISE_NON_AUTORISEE' | 'REPRISE_FIGEE' | 'REPRISE_DATE_INVALIDE' | 'TOUR_DE_REPRISE'
   // Moyens de paiement et de réception (B57)
   | 'METHODE_NON_ACCEPTEE' | 'MOYEN_REMISE_NON_ACCEPTE' | 'MOYENS_NON_MODIFIABLES'
+  // Caisse de la tontine (B29)
+  | 'CAISSE_NON_VISIBLE' | 'VISIBILITE_CAISSE_NON_MODIFIABLE'
   // Commissions (B30)
   | 'COMMISSION_ALREADY_EXISTS' | 'COMMISSION_PERCENTAGE_TOO_HIGH'
   // Clôture de tontine (B33 / TERMINEE)
@@ -138,6 +140,8 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   COMMISSION_PERCENTAGE_TOO_HIGH: 'La commission ne peut pas dépasser 100 %.',
   // Moyens de paiement (B57) : la liste des moyens (data.moyensAcceptes) est ajoutée par messageErreur
   METHODE_NON_ACCEPTEE: 'Ce moyen n’est pas accepté dans cette tontine.',
+  CAISSE_NON_VISIBLE: 'La caisse de cette tontine n’est visible que du gestionnaire.',
+  VISIBILITE_CAISSE_NON_MODIFIABLE: 'La caisse est déjà ouverte aux membres : ce choix est définitif.',
   MOYEN_REMISE_NON_ACCEPTE: 'Ce moyen de réception n’est pas proposé dans cette tontine.',
   MOYENS_NON_MODIFIABLES: 'Les moyens de paiement sont fixés au démarrage de la tontine : ils ne peuvent plus changer.',
   // Règle de retrait fixée au démarrage (B56)

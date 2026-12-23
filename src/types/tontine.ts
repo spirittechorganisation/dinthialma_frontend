@@ -1,4 +1,5 @@
 import { TontineStatut, ModeCycle, CreateurInfo } from './common'
+import type { VisibiliteCaisse } from './caisse'
 import type { MoyenPaiement, MoyensTontine } from './paiement'
 
 // ─── Type de tontine ──────────────────────────────────────────────────────────
@@ -31,6 +32,8 @@ export interface ModifierReglagesRequest {
   /** B57 : numéros de réception du gestionnaire, modifiables à tout moment (les membres actifs sont prévenus) */
   numeroWave?: string
   numeroOrangeMoney?: string
+  /** B29 : libre en BROUILLON ; ensuite seul GESTIONNAIRE → MEMBRES (sinon VISIBILITE_CAISSE_NON_MODIFIABLE) */
+  visibiliteCaisse?: VisibiliteCaisse
 }
 
 export interface RappelsEcheance {
@@ -68,6 +71,8 @@ export interface Tontine extends RythmeTontine, MoyensTontine {
   modeRemise?: ModeRemise | null
   /** Retraits avant la fin (B42) : LIBRE ou INTERDIT ; une rotative est toujours INTERDIT */
   regleRetrait?: 'LIBRE' | 'INTERDIT' | null
+  /** B29 : qui voit la caisse (MEMBRES, défaut des nouvelles tontines ; GESTIONNAIRE, tontines antérieures) */
+  visibiliteCaisse?: VisibiliteCaisse | null
   /** B41 : début du cahier quand l'épargne a commencé avant l'application (AAAA-MM-JJ) */
   dateDebutReelle?: string | null
   /** B41 : soldes de départ figés (plus modifiables) */
@@ -142,6 +147,8 @@ export interface CreateTontineRequest {
   /** B57 : absent = téléphone du compte du gestionnaire */
   numeroWave?: string
   numeroOrangeMoney?: string
+  /** B29 : absent = MEMBRES (défaut du backend) */
+  visibiliteCaisse?: VisibiliteCaisse
 }
 
 // ─── Requête mise à jour ──────────────────────────────────────────────────────

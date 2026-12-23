@@ -44,8 +44,12 @@ export async function choisirObjectif(user: UserEvent, objectif: string, typeAut
   await continuer(user)
 }
 
-/** FR39 : écrans « Comment les membres paient ? » et « Comment reçoivent-ils l'argent ? », choix par défaut */
+/**
+ * FR39 : écrans « Comment les membres paient ? » et « Comment reçoivent-ils l'argent ? », puis FR07 :
+ * « Qui voit la caisse ? », choix par défaut ; arrive au récapitulatif
+ */
 export async function passerMoyens(user: UserEvent) {
+  await continuer(user)
   await continuer(user)
   await continuer(user)
 }
