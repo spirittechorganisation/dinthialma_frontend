@@ -30,6 +30,8 @@ import { useOnline } from '@/hooks/useOnline'
 import { formatDateCourte } from '@/lib/format'
 import { formatPhoneLocal, toLocalPhone } from '@/lib/phone'
 import { jourMoisAnnee } from '@/lib/periodes'
+import { LIBELLE_VISIBILITE } from '@/lib/caisse'
+import type { VisibiliteCaisse } from '@/types/caisse'
 import {
   libelleMontant, rythmeDe, rythmePhraseDe, echeancePhrase, dureeTour, capital,
   HEURE_ECHEANCE_DEFAUT, DECLENCHEMENTS, MODES_REMISE, modeRemiseLabel,
@@ -262,6 +264,9 @@ export function ReglagesTontinePage() {
 
         {/* FR39 (B57) : moyens convenus ; numéros du gestionnaire modifiables tant que la tontine n'est pas terminée */}
         <SectionMoyens tontine={t} modifiable={gerant && !terminee} online={online} />
+
+        {/* FR07 (B29) : qui voit la caisse ; hors brouillon, seulement l'ouverture aux membres (définitive) */}
+        {gerant && t.visibiliteCaisse && <SectionCaisse tontine={t} online={online} />}
 
         {/* FR33 : ouverture des tours (les deux types) et remise automatique (rotative) */}
         {/* FR37 : l'épargne n'a pas de choix « tour / remise » ; seulement le passage définitif à l'ouverture automatique */}
@@ -814,6 +819,84 @@ function SectionMoyens({ tontine: t, modifiable, online }: { tontine: Tontine; m
           onValider={(n) => enregistrer(edite, n)}
         />
       )}
+    </Section>
+  )
+}
+
+/**
+ * FR07 — Qui voit la caisse (B29) : choix libre en brouillon ; ensuite, seulement « Ouvrir la caisse aux membres »,
+ * après confirmation (choix définitif, membres prévenus par CAISSE_OUVERTE). Jamais l'inverse.
+ */
+function SectionCaisse({ tontine: t, online }: { tontine: Tontine; online: boolean }) {
+  const { mutate, isPending, variables } = useModifierReglages()
+  const [confirmer, setConfirmer] = useState(false)
+  const visibilite = t.visibiliteCaisse ?? 'GESTIONNAIRE'
+  const brouillon = t.statut === TontineStatut.BROUILLON
+
+  const choisir = (v: VisibiliteCaisse, succes: string) => mutate(
+    { id: t.id, visibiliteCaisse: v },
+    {
+      onSuccess: () => { setConfirmer(false); toast.success(succes) },
+      onError: (e) => { setConfirmer(false); toast.error(messageErreur(e, "L'enregistrement a échoué. Réessayez.")) },
+    },
+  )
+
+  return (
+    <Section titre="Caisse" action={(
+      <Link to={`/tontine/${t.id}/caisse`} className="h-9 px-3 rounded-full bg-primary-50 text-sm font-semibold text-primary-800 inline-flex items-center gap-1">
+        Voir la caisse <ChevronRight size={15} aria-hidden />
+      </Link>
+    )}>
+      {brouillon ? (
+        <div role="radiogroup" aria-label="Qui voit la caisse ?" className="divide-y divide-neutral-100">
+          {(['MEMBRES', 'GESTIONNAIRE'] as const).map((v) => {
+            const choisi = (isPending ? variables?.visibiliteCaisse : visibilite) === v
+            return (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={choisi}
+                disabled={!online || isPending}
+                onClick={() => !choisi && choisir(v, 'Visibilité de la caisse enregistrée')}
+                className="w-full flex items-start gap-3 px-4 py-3 text-left disabled:opacity-60"
+              >
+                {choisi ? <CheckCircle2 size={22} className="mt-0.5 text-primary-700 flex-shrink-0" /> : <Circle size={22} className="mt-0.5 text-neutral-300 flex-shrink-0" />}
+                <span className="min-w-0">
+                  <span className="block font-semibold text-neutral-900">{LIBELLE_VISIBILITE[v].titre}</span>
+                  <span className="block text-sm text-neutral-500">{LIBELLE_VISIBILITE[v].detail}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      ) : visibilite === 'MEMBRES' ? (
+        <p className="px-4 py-3 text-sm text-neutral-700"><strong className="text-neutral-900">Tous les membres</strong> voient le solde et les mouvements de la caisse.</p>
+      ) : (
+        <div className="px-4 py-3 space-y-3">
+          <p className="text-sm text-neutral-700"><strong className="text-neutral-900">Seulement vous</strong> voyez la caisse de cette tontine.</p>
+          <button
+            type="button"
+            onClick={() => setConfirmer(true)}
+            disabled={!online || isPending}
+            className="h-11 px-4 rounded-full bg-primary-50 text-sm font-semibold text-primary-800 disabled:opacity-50"
+          >
+            Ouvrir la caisse aux membres
+          </button>
+        </div>
+      )}
+      <Modal isOpen={confirmer} onClose={() => setConfirmer(false)} title="Ouvrir la caisse aux membres ?" size="sm">
+        <p className="text-neutral-600">
+          Tous les membres verront le solde et les mouvements de la caisse, et seront prévenus.
+          C’est un <strong className="text-neutral-900">choix définitif</strong> : vous ne pourrez plus la réserver à vous seul.
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button onClick={() => setConfirmer(false)} className="h-12 rounded-full bg-neutral-100 font-semibold">Annuler</button>
+          <button onClick={() => choisir('MEMBRES', 'La caisse est ouverte aux membres')} disabled={isPending} className="h-12 rounded-full bg-primary-700 text-white font-bold disabled:opacity-50">
+            {isPending ? '…' : 'Ouvrir'}
+          </button>
+        </div>
+      </Modal>
     </Section>
   )
 }

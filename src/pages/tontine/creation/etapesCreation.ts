@@ -5,18 +5,19 @@
  * 4. Rotative : membres et calendrier ; épargne : jusqu'à quand ? (avec la règle de retrait, FR36)
  * 5. Rotative seulement : le jackpot et les réglages des tours
  * 6. Commission (valeur au pavé sur le même écran)
- * 7. FR39 : « Comment les membres paient ? »  8. FR39 : « Comment reçoivent-ils l'argent ? »  9. Récapitulatif et nom
- * Épargne : 8 écrans ; rotative : 9.
+ * 7. FR39 : « Comment les membres paient ? »  8. FR39 : « Comment reçoivent-ils l'argent ? »
+ * 9. FR07 : « Qui voit la caisse ? »  10. Récapitulatif et nom
+ * Épargne : 9 écrans ; rotative : 10.
  * « Personnaliser » (rotative) ajoute gagnants, ouverture des tours et remise du jackpot.
  */
 export type EtapeCreation =
   | 'categorie' | 'objectif' | 'type'
   | 'montant' | 'quand'
   | 'jackpot' | 'gagnants' | 'ouverture' | 'remise'
-  | 'commission' | 'paiement' | 'reception' | 'recap'
+  | 'commission' | 'paiement' | 'reception' | 'caisse' | 'recap'
 
 export const ETAPES_CONNUES: EtapeCreation[] = [
-  'categorie', 'objectif', 'type', 'montant', 'quand', 'jackpot', 'gagnants', 'ouverture', 'remise', 'commission', 'paiement', 'reception', 'recap',
+  'categorie', 'objectif', 'type', 'montant', 'quand', 'jackpot', 'gagnants', 'ouverture', 'remise', 'commission', 'paiement', 'reception', 'caisse', 'recap',
 ]
 
 export function calculerEtapes(c: { autre: boolean; isEvent: boolean; personnaliser: boolean }): EtapeCreation[] {
@@ -25,7 +26,7 @@ export function calculerEtapes(c: { autre: boolean; isEvent: boolean; personnali
     c.autre ? 'type' : 'objectif',
     'montant', 'quand',
     ...(c.isEvent ? [] : (['jackpot', ...(c.personnaliser ? (['gagnants', 'ouverture', 'remise'] as const) : [])] as const)),
-    'commission', 'paiement', 'reception', 'recap',
+    'commission', 'paiement', 'reception', 'caisse', 'recap',
   ]
 }
 
@@ -34,5 +35,5 @@ export const TITRE_COURT: Record<EtapeCreation, string> = {
   categorie: 'Objectif', objectif: 'Objectif', type: 'Type',
   montant: 'Montant et rythme', quand: 'Calendrier',
   jackpot: 'Jackpot', gagnants: 'Gagnants', ouverture: 'Ouverture des tours', remise: 'Remise du jackpot',
-  commission: 'Commission', paiement: 'Paiement', reception: 'Réception', recap: 'Récapitulatif',
+  commission: 'Commission', paiement: 'Paiement', reception: 'Réception', caisse: 'Caisse', recap: 'Récapitulatif',
 }

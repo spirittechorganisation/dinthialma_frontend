@@ -67,12 +67,12 @@ afterEach(() => {
 })
 
 describe('FR39 — « Comment les membres paient ? »', () => {
-  it('vient après la commission : trois cartes cochées par défaut, rotative en 9 écrans', async () => {
+  it('vient après la commission : trois cartes cochées par défaut, rotative en 10 écrans (FR07 : écran de la caisse)', async () => {
     const { user } = afficher()
     await jusquAuPaiement(user)
 
     expect(titreEcran()).toBe('Comment les membres paient ?')
-    expect(etape()).toBe('Étape 7 sur 9')
+    expect(etape()).toBe('Étape 7 sur 10')
     const cartes = groupe(COTISATIONS)
     for (const nom of ['Espèces', 'Wave', 'Orange Money']) expect(cartes.getByRole('checkbox', { name: nom })).toBeChecked()
   })
@@ -137,7 +137,7 @@ describe('FR39 — « Comment reçoivent-ils l’argent ? »', () => {
     await continuer(user)
 
     expect(titreEcran()).toBe('Comment reçoivent-ils l’argent ?')
-    expect(etape()).toBe('Étape 8 sur 9')
+    expect(etape()).toBe('Étape 8 sur 10')
     const cartes = groupe(RECEPTION)
     for (const nom of ['Espèces', 'Wave', 'Orange Money']) expect(cartes.getByRole('checkbox', { name: nom })).toBeChecked()
     await waitFor(() => expect(cartes.getByRole('checkbox', { name: 'Wave' })).toHaveTextContent('500F retenus : 49.500F versés sur 50.000F'))
@@ -165,6 +165,7 @@ describe('FR39 — récapitulatif et corps envoyé', () => {
     await continuer(user)
     await user.click(groupe(RECEPTION).getByRole('checkbox', { name: 'Espèces' }))
     await continuer(user)
+    await continuer(user) // FR07 : qui voit la caisse
 
     expect(titreEcran()).toBe('Récapitulatif')
     const moyens = within(screen.getByRole('region', { name: 'Moyens de paiement' }))
@@ -177,6 +178,7 @@ describe('FR39 — récapitulatif et corps envoyé', () => {
     await jusquAuPaiement(user)
     await continuer(user)
     await continuer(user)
+    await continuer(user) // FR07 : qui voit la caisse
     await user.click(principal('Créer la tontine'))
 
     await waitFor(() => expect(envois).toHaveLength(1))
@@ -195,6 +197,7 @@ describe('FR39 — récapitulatif et corps envoyé', () => {
     await continuer(user)
     await user.click(groupe(RECEPTION).getByRole('checkbox', { name: 'Orange Money' }))
     await continuer(user)
+    await continuer(user) // FR07 : qui voit la caisse
     await user.click(principal('Créer la tontine'))
 
     await waitFor(() => expect(envois).toHaveLength(1))
@@ -204,7 +207,7 @@ describe('FR39 — récapitulatif et corps envoyé', () => {
 })
 
 describe('FR39 — épargne', () => {
-  it('8 écrans ; la réception s’applique aussi aux retraits et à la répartition finale', async () => {
+  it('9 écrans (FR07 : écran de la caisse) ; la réception s’applique aussi aux retraits et à la répartition finale', async () => {
     const { user } = afficher()
     await choisirObjectif(user, 'Tabaski')
     await continuer(user) // montant
@@ -213,7 +216,7 @@ describe('FR39 — épargne', () => {
     await continuer(user) // commission
 
     expect(titreEcran()).toBe('Comment les membres paient ?')
-    expect(etape()).toBe('Étape 6 sur 8')
+    expect(etape()).toBe('Étape 6 sur 9')
     await continuer(user)
     expect(titreEcran()).toBe('Comment reçoivent-ils l’argent ?')
     expect(screen.getByText('Pour les retraits et la répartition finale.')).toBeInTheDocument()

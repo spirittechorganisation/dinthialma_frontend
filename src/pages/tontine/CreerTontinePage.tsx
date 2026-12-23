@@ -23,7 +23,7 @@ import { clsx } from 'clsx'
 import {
   RefreshCw, Moon, Heart, Baby, Users, Briefcase, GraduationCap, Plane, MoreHorizontal,
   CheckCircle2, UserPlus, Home, Building2, Store, Landmark, Hammer,
-  PartyPopper, Ban, Percent, Coins, Ticket, Info, Wallet, Clock, CalendarDays, CalendarCheck, Repeat, Trophy, HandCoins,
+  PartyPopper, Ban, Percent, Coins, Ticket, Info, Wallet, Clock, CalendarDays, CalendarCheck, Repeat, Trophy, HandCoins, Lock,
 } from 'lucide-react'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { AmountPad, BigAmount } from '@/components/pay/AmountPad'
@@ -53,6 +53,8 @@ import { aujourdhuiDakar, dateDebutPassee, erreurTontine } from '@/lib/periodes'
 import { ModeCycle } from '@/types/common'
 import { TontineType, type CreateTontineRequest, type Commission, type DeclenchementJackpot, type OuvertureTours } from '@/types/tontine'
 import { CartesChoix, type OptionCarte } from './creation/CartesChoix'
+import { LIBELLE_VISIBILITE } from '@/lib/caisse'
+import type { VisibiliteCaisse } from '@/types/caisse'
 import { PaveSaisie } from './creation/PaveSaisie'
 import { ChoixRythme } from './creation/ChoixRythme'
 import { LimitePaiement } from './creation/LimitePaiement'
@@ -171,6 +173,8 @@ interface Valeurs {
   /** FR39 (B57) ; absents d'un brouillon d'avant FR39 : défauts */
   moyensPaiement?: MoyenPaiement[]
   moyensRemise?: MoyenPaiement[]
+  /** FR07 (B29) ; absent d'un brouillon d'avant FR07 : MEMBRES */
+  visibiliteCaisse?: VisibiliteCaisse
   /** '' = téléphone du compte */
   numeroWave?: string
   numeroOrangeMoney?: string
@@ -230,6 +234,8 @@ export function CreerTontinePage() {
   const [numeroWave, setNumeroWave] = useState('')
   const [numeroOrangeMoney, setNumeroOrangeMoney] = useState('')
   const [numeroEdite, setNumeroEdite] = useState<'WAVE' | 'ORANGE_MONEY' | null>(null)
+  // FR07 (B29) : qui voit la caisse ; MEMBRES = défaut du backend, non envoyé
+  const [visibiliteCaisse, setVisibiliteCaisse] = useState<VisibiliteCaisse>('MEMBRES')
   const telephoneCompte = user?.phone ?? ''
   // Récapitulatif : la description s'ouvre à la demande (écran sans défilement)
   const [descriptionOuverte, setDescriptionOuverte] = useState(false)
@@ -249,7 +255,7 @@ export function CreerTontinePage() {
   const valeurs: Valeurs = {
     etape, categorie, objectif, type, nom, montant, rythme, jour, heure, membres, parTour, declenchement, ouverture, remiseAuto,
     regleRetrait, dateDebut, dateDebutChoisie, gagnants, ordre, modeCycle, personnaliser, description, dateEvenement, montantLibre,
-    minimum, commissionType, commissionValeur, moyensPaiement, moyensRemise, numeroWave, numeroOrangeMoney,
+    minimum, commissionType, commissionValeur, moyensPaiement, moyensRemise, numeroWave, numeroOrangeMoney, visibiliteCaisse,
   }
   const valeursRef = useRef(valeurs)
   // eslint-disable-next-line react-hooks/refs -- pattern stable-ref intentionnel (brouillon écrit dans l'effet)
@@ -273,6 +279,7 @@ export function CreerTontinePage() {
     setMontantLibre(v.montantLibre); setMinimum(v.minimum); setCommissionType(v.commissionType); setCommissionValeur(v.commissionValeur)
     setMoyensPaiement(v.moyensPaiement?.length ? v.moyensPaiement : [...MOYENS]); setMoyensRemise(v.moyensRemise?.length ? v.moyensRemise : [...MOYENS])
     setNumeroWave(v.numeroWave ?? ''); setNumeroOrangeMoney(v.numeroOrangeMoney ?? '')
+    setVisibiliteCaisse(v.visibiliteCaisse ?? 'MEMBRES')
     // Une date de début non choisie suit toujours « aujourd'hui »
     setDateDebutChoisie(v.dateDebutChoisie)
     setDateDebut(v.dateDebutChoisie ? v.dateDebut : aujourdhuiDakar())
@@ -464,6 +471,8 @@ export function CreerTontinePage() {
     }
     // FR39 (B57) : seulement ce qui diffère des défauts du backend (trois moyens, numéros du compte)
     Object.assign(payload, champsMoyensCreation({ moyensPaiement, moyensRemise, numeroWave, numeroOrangeMoney }, telephoneCompte))
+    // FR07 (B29) : seulement si la caisse est réservée au gestionnaire (MEMBRES = défaut du backend)
+    if (visibiliteCaisse === 'GESTIONNAIRE') payload.visibiliteCaisse = 'GESTIONNAIRE'
     creer(payload, {
       onSuccess: async (t) => {
         effacerBrouillon()
@@ -949,6 +958,22 @@ export function CreerTontinePage() {
           </>
         )}
 
+        {/* FR07 (B29) : qui voit la caisse de la tontine */}
+        {etape === 'caisse' && (
+          <>
+            {titre('Qui voit la caisse ?', 'Le solde et les mouvements : cotisations, remises, retraits.')}
+            <CartesChoix
+              label="Qui voit la caisse ?"
+              value={visibiliteCaisse}
+              onChange={setVisibiliteCaisse}
+              options={[
+                { value: 'MEMBRES', titre: LIBELLE_VISIBILITE.MEMBRES.titre, detail: LIBELLE_VISIBILITE.MEMBRES.detail, icone: <Users size={22} />, fond: 'bg-emerald-50', tonIcone: 'bg-emerald-100 text-emerald-800' },
+                { value: 'GESTIONNAIRE', titre: LIBELLE_VISIBILITE.GESTIONNAIRE.titre, detail: LIBELLE_VISIBILITE.GESTIONNAIRE.detail, icone: <Lock size={22} />, fond: 'bg-white', tonIcone: 'bg-neutral-100 text-neutral-700' },
+              ]}
+            />
+          </>
+        )}
+
         {/* Récapitulatif et nom sur le même écran : toutes les règles de la tontine, en tuiles */}
         {etape === 'recap' && (
           <>
@@ -966,6 +991,7 @@ export function CreerTontinePage() {
                 ))}
               </dl>
               <p className="mt-2 px-1 text-sm text-neutral-700">{phraseTotal}</p>
+              <p className="mt-1 px-1 text-sm text-neutral-700">Caisse visible par {visibiliteCaisse === 'MEMBRES' ? 'tous les membres' : 'vous seul'}.</p>
             </section>
             {/* FR39 : une tuile par moyen choisi ; deux colonnes, moyens l'un sous l'autre */}
             <section className="bg-white rounded-3xl shadow-sm px-3 py-2.5" aria-label="Moyens de paiement">

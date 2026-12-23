@@ -106,6 +106,8 @@ function invaliderTontine(queryClient: ReturnType<typeof useQueryClient>, id: st
   queryClient.invalidateQueries({ queryKey: ['me'] })
   queryClient.invalidateQueries({ queryKey: ['cycles', id] })
   queryClient.invalidateQueries({ queryKey: ['cycle', id] })
+  // FR07 : la visibilité de la caisse est relue avec la caisse
+  queryClient.invalidateQueries({ queryKey: ['caisse', id] })
 }
 
 /** Jour / heure limite et rappels, y compris tontine en cours (B26) */
