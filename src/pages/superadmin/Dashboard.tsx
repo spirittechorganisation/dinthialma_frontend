@@ -10,7 +10,7 @@ import { Tontine } from '@/types/tontine'
 import { TontineStatut } from '@/types/common'
 import { formatFCFA, formatDateCourte } from '@/lib/format'
 import {
-  Users, Wallet, CreditCard, List, UserPlus, Activity, PauseCircle, AlertTriangle, ChevronRight, Clock,
+  Users, Wallet, CreditCard, List, UserPlus, Activity, PauseCircle, AlertTriangle, ChevronRight, Clock, Send,
 } from 'lucide-react'
 
 const STATUT_PILL: Record<TontineStatut, string> = {
@@ -112,6 +112,21 @@ export function SuperAdminDashboard() {
               <ChevronRight size={18} className="text-red-300" />
             </Link>
           )}
+
+          {/* FR47 : journal des envois WhatsApp / SMS, ouvert sur les échecs du jour */}
+          <Link
+            to="/superadmin/envois?vue=echecs"
+            className="flex items-center gap-3 bg-white border border-neutral-100 rounded-2xl px-4 py-3.5 mb-5 active:scale-[0.99] transition"
+          >
+            <span className="w-10 h-10 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center flex-shrink-0">
+              <Send size={18} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold text-neutral-900">Envois WhatsApp et SMS</span>
+              <span className="block text-xs text-neutral-500">Voir les échecs d’aujourd’hui</span>
+            </span>
+            <ChevronRight size={18} className="text-neutral-300" />
+          </Link>
 
           {/* Dernières tontines */}
           <Section title="Dernières tontines" to="/superadmin/tontines">

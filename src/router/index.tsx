@@ -122,6 +122,7 @@ const UsersPage = lazy(() => import('@/pages/superadmin/UsersPage').then(m => ({
 const AllTontinesPage = lazy(() => import('@/pages/superadmin/AllTontinesPage').then(m => ({ default: m.AllTontinesPage })))
 const AllContributionsPage = lazy(() => import('@/pages/superadmin/AllContributionsPage').then(m => ({ default: m.AllContributionsPage })))
 const CodeListPage = lazy(() => import('@/pages/superadmin/CodeListPage').then(m => ({ default: m.CodeListPage })))
+const EnvoisPage = lazy(() => import('@/pages/superadmin/EnvoisPage').then(m => ({ default: m.EnvoisPage })))
 
 // Page détail tontine unifiée (SuperAdmin + Admin + Membre)
 
@@ -298,6 +299,11 @@ const router = createBrowserRouter([{ element: <Racine />, children: [
   {
     path: '/superadmin/code-list',
     element: <RoleRoute requiredRoles={[UserRole.SUPER_ADMIN]}><S><CodeListPage /></S></RoleRoute>,
+  },
+  {
+    // FR47 : journal des envois WhatsApp / SMS
+    path: '/superadmin/envois',
+    element: <RoleRoute requiredRoles={[UserRole.SUPER_ADMIN]}><S><EnvoisPage /></S></RoleRoute>,
   },
 
   // Admin

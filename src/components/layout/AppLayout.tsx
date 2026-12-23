@@ -12,6 +12,7 @@ import {
   CreditCard,
   List,
   ListChecks,
+  Send,
 } from 'lucide-react'
 
 interface AppLayoutProps {
@@ -39,6 +40,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         { label: 'Cotisations', shortLabel: 'Paiements', path: '/superadmin/cotisations', icon: <CreditCard size={22} />, mobile: true },
         { label: 'Utilisateurs', path: '/superadmin/users', icon: <Users size={22} />, mobile: true },
         { label: 'Référentiels', path: '/superadmin/code-list', icon: <List size={22} /> },
+        { label: 'Envois', path: '/superadmin/envois', icon: <Send size={22} /> },
       ]
     }
 
