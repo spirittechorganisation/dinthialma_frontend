@@ -64,3 +64,18 @@ export function textePayes(lignes: Pick<LigneEncaisser, 'statutCotisation' | 'so
   const payes = attendus.filter(aPaye).length
   return `${payes} / ${attendus.length} payé${payes > 1 ? 's' : ''}${journalier ? ' aujourd’hui' : ''}`
 }
+
+// ─── Saisie groupée (FR45, B49) ──────────────────────────────────────────────
+
+/** Lignes par envoi acceptées par `POST …/cotisations/admin/lot` (contrat B49) ; au-delà, plusieurs envois */
+export const MAX_LIGNES_LOT = 100
+
+/** Découpe une liste en paquets de `taille` éléments au plus, dans l'ordre */
+export function decouper<T>(liste: readonly T[], taille: number): T[][] {
+  const paquets: T[][] = []
+  for (let i = 0; i < liste.length; i += taille) paquets.push(liste.slice(i, i + taille))
+  return paquets
+}
+
+/** « 1 paiement », « 5 paiements » */
+export const nbPaiements = (n: number) => `${n} paiement${n > 1 ? 's' : ''}`

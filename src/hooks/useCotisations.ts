@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { cotisationService } from '@/services/cotisationService'
-import { RecordCotisationRequest, AdminRecordCotisationRequest, UpdateCotisationRequest } from '@/types/cotisation'
+import { RecordCotisationRequest, AdminRecordCotisationRequest, UpdateCotisationRequest, SaisieGroupeeRequest, SaisieGroupeeResultat } from '@/types/cotisation'
+import { MAX_LIGNES_LOT, decouper } from '@/lib/encaissement'
+import { messageErreur, parseApiError } from '@/lib/apiError'
 
 export function useCotisations(
   tontineId: string,
@@ -72,6 +74,44 @@ export function useValiderCotisation() {
     onSuccess: (_, { tontineId }) => {
       queryClient.invalidateQueries({ queryKey: ['cotisations', tontineId] })
       queryClient.invalidateQueries({ queryKey: ['cotisation', tontineId] })
+      queryClient.invalidateQueries({ queryKey: ['recapCycle', tontineId] })
+      queryClient.invalidateQueries({ queryKey: ['recapTotal', tontineId] })
+      queryClient.invalidateQueries({ queryKey: ['cycle', tontineId] })
+      queryClient.invalidateQueries({ queryKey: ['cycles', tontineId] })
+    },
+  })
+}
+
+/**
+ * Saisie groupée (FR45, B49) : un envoi par paquet de 100 lignes, l'un après l'autre ; résultats réunis dans
+ * l'ordre de la requête. Aucun nouvel essai automatique (une ligne enregistrée deux fois serait un doublon).
+ * Échec du premier envoi : erreur du lot entier. Échec d'un envoi suivant : ses lignes et les suivantes en échec.
+ */
+export function useSaisieGroupee() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    retry: 0,
+    mutationFn: async ({ tontineId, request }: { tontineId: string; request: SaisieGroupeeRequest }): Promise<SaisieGroupeeResultat[]> => {
+      const paquets = decouper(request.lignes, MAX_LIGNES_LOT)
+      const resultats: SaisieGroupeeResultat[] = []
+      for (let i = 0; i < paquets.length; i++) {
+        const decalage = i * MAX_LIGNES_LOT
+        try {
+          const r = await cotisationService.saisieGroupee(tontineId, { ...request, lignes: paquets[i] })
+          resultats.push(...r.resultats.map((x) => ({ ...x, ligne: x.ligne + decalage })))
+        } catch (err) {
+          if (i === 0) throw err
+          const { code } = parseApiError(err)
+          const message = messageErreur(err)
+          paquets.slice(i).flat().forEach((l, k) => resultats.push({ ligne: decalage + k + 1, membreId: l.membreId, succes: false, code, message }))
+          break
+        }
+      }
+      return resultats
+    },
+    // Des lignes ont pu être enregistrées même en cas d'échec : on relit dans tous les cas
+    onSettled: (_, __, { tontineId }) => {
+      queryClient.invalidateQueries({ queryKey: ['cotisations', tontineId] })
       queryClient.invalidateQueries({ queryKey: ['recapCycle', tontineId] })
       queryClient.invalidateQueries({ queryKey: ['recapTotal', tontineId] })
       queryClient.invalidateQueries({ queryKey: ['cycle', tontineId] })

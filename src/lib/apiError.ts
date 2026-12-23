@@ -168,6 +168,14 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
 }
 
 /** Texte à afficher pour une erreur ; `repli` si ni texte front ni message serveur. */
+/**
+ * Texte d'un code d'erreur reçu hors d'une erreur HTTP (ex. une ligne refusée d'une saisie groupée, B49) :
+ * texte front, sinon message du serveur, sinon `repli`.
+ */
+export function texteCode(code: string, serverMessage?: string | null, repli = 'Une erreur est survenue. Réessayez.'): string {
+  return TEXTES[code as ApiErrorCode] ?? (serverMessage || repli)
+}
+
 export function messageErreur(err: unknown, repli = 'Une erreur est survenue. Réessayez.'): string {
   const { code, serverMessage } = parseApiError(err)
   if (code === 'METHODE_NON_ACCEPTEE' || code === 'MOYEN_REMISE_NON_ACCEPTE') {

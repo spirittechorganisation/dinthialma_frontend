@@ -1,5 +1,5 @@
 import api from './api'
-import { Cotisation, RecordCotisationRequest, AdminRecordCotisationRequest, UpdateCotisationRequest, CycleRecapLigne, MembreTotalCotisation } from '@/types/cotisation'
+import { Cotisation, RecordCotisationRequest, AdminRecordCotisationRequest, UpdateCotisationRequest, CycleRecapLigne, MembreTotalCotisation, SaisieGroupeeRequest, SaisieGroupeeResponse } from '@/types/cotisation'
 import { PageResponse, CustomResponse, RawPage, toPage } from '@/types/common'
 
 export const cotisationService = {
@@ -79,6 +79,15 @@ export const cotisationService = {
   },
 
   // ─── Enregistrement admin d'une cotisation (directement VALIDÉE) ──────────────
+  // ─── Saisie groupée (B49) : une ligne par membre, chacune enregistrée à part ──
+  saisieGroupee: async (tontineId: string, request: SaisieGroupeeRequest): Promise<SaisieGroupeeResponse> => {
+    const response = await api.post<CustomResponse<SaisieGroupeeResponse>>(
+      `/v1/tontines/${tontineId}/cotisations/admin/lot`,
+      request
+    )
+    return response.data.data
+  },
+
   adminRecordCotisation: async (tontineId: string, request: AdminRecordCotisationRequest): Promise<Cotisation> => {
     const response = await api.post<CustomResponse<Cotisation>>(
       `/v1/tontines/${tontineId}/cotisations/admin`,
