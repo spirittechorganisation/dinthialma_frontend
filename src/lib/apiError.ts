@@ -42,6 +42,7 @@ export type ApiErrorCode =
   | 'RETRAIT_DEJA_EN_COURS' | 'RETRAIT_NOT_PENDING'
   // Reprise d'une épargne commencée sur un cahier (B41)
   | 'REPRISE_NON_AUTORISEE' | 'REPRISE_FIGEE' | 'REPRISE_DATE_INVALIDE' | 'TOUR_DE_REPRISE'
+  | 'REPRISE_FICHIER_INVALIDE' | 'REPRISE_IMPORT_REJETE' | 'REPRISE_DEJA_SAISIE' | 'FICHIER_TROP_VOLUMINEUX'
   // Moyens de paiement et de réception (B57)
   | 'METHODE_NON_ACCEPTEE' | 'MOYEN_REMISE_NON_ACCEPTE' | 'MOYENS_NON_MODIFIABLES'
   // Caisse de la tontine (B29)
@@ -162,6 +163,10 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   REPRISE_FIGEE: 'La reprise du cahier est figée : les soldes ne sont plus modifiables.',
   REPRISE_DATE_INVALIDE: 'La date du cahier doit être antérieure à la date de début de l’épargne.',
   TOUR_DE_REPRISE: 'Aucun paiement sur la reprise du cahier : choisissez une période de l’épargne.',
+  REPRISE_FICHIER_INVALIDE: 'Fichier illisible : enregistrez le cahier en CSV (colonnes telephone, date, montant, note).',
+  REPRISE_IMPORT_REJETE: 'Des lignes sont à corriger : rien n’a été importé.',
+  REPRISE_DEJA_SAISIE: 'Le cahier est déjà reporté dans cette épargne.',
+  FICHIER_TROP_VOLUMINEUX: 'Fichier trop gros : 1 Mo et 10 000 lignes au plus.',
   // Clôture tontine
   TONTINE_NON_CLOTURABLE: "Cette tontine ne peut pas être clôturée pour le moment.",
   TONTINE_CLOTURE_A_CONFIRMER: "Des points restent en suspens. Vérifiez et confirmez la clôture.",
