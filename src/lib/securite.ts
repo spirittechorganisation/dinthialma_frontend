@@ -11,6 +11,12 @@ export function compteARebours(secondes: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/** Durée en mm:ss (FR43) : 05:00, 00:45 */
+export function minutesSecondes(secondes: number): string {
+  const s = Math.max(0, Math.ceil(secondes))
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+
 /** Horodatage (ms) de fin d'une attente de `secondes` à partir de maintenant */
 export function finAttente(secondes: number, maintenant: number = Date.now()): number {
   return maintenant + Math.max(0, secondes) * 1000
