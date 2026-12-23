@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { AuthShell, AuthSteps, AuthAlert } from '@/components/auth/AuthShell'
 import { RenvoyerCode } from '@/components/auth/RenvoyerCode'
+import { BoutonEnvoiCode } from '@/components/auth/BoutonEnvoiCode'
 import { erreurOtp, finAttente } from '@/lib/securite'
 import { messageErreur } from '@/lib/apiError'
 import { describeDevice } from '@/lib/device'
@@ -131,9 +132,7 @@ export function RegisterPage() {
             type="tel" inputMode="tel" autoComplete="tel" placeholder="77 000 00 00" icon={<Phone size={16}/>}
             error={form1.formState.errors.phone?.message}/>
           {error && <AuthAlert>{error}</AuthAlert>}
-          <Button type="submit" className="w-full" size="lg" loading={form1.formState.isSubmitting}>
-            Recevoir le code SMS
-          </Button>
+          <BoutonEnvoiCode jusqua={renvoiJusqua} loading={form1.formState.isSubmitting}>Recevoir le code SMS</BoutonEnvoiCode>
         </form>
       )}
 
