@@ -111,7 +111,7 @@ describe('FR34 RepriseCahierPage — première saisie', () => {
     expect(await screen.findByText(AVERTISSEMENT)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Solde de départ de/ })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'J’ai compris, saisir le cahier' }))
+    await user.click(screen.getByRole('button', { name: 'Saisir les soldes' }))
 
     expect(champSolde('Awa')).toBeInTheDocument()
     expect(champSolde('Binta')).toBeInTheDocument()
@@ -120,7 +120,7 @@ describe('FR34 RepriseCahierPage — première saisie', () => {
 
   it('enregistre la date et les soldes en francs entiers (membres sans solde non envoyés)', async () => {
     const { user, envois } = afficher()
-    await user.click(await screen.findByRole('button', { name: 'J’ai compris, saisir le cahier' }))
+    await user.click(await screen.findByRole('button', { name: 'Saisir les soldes' }))
 
     fireEvent.change(champDate(), { target: { value: '2026-11-01' } })
     await saisir(user, champSolde('Awa'), '44 000 F')
@@ -136,7 +136,7 @@ describe('FR34 RepriseCahierPage — première saisie', () => {
 
   it('date du cahier pas antérieure au début : message, rien n’est envoyé', async () => {
     const { user, envois } = afficher()
-    await user.click(await screen.findByRole('button', { name: 'J’ai compris, saisir le cahier' }))
+    await user.click(await screen.findByRole('button', { name: 'Saisir les soldes' }))
 
     fireEvent.change(champDate(), { target: { value: '2026-11-22' } })
     await saisir(user, champSolde('Awa'), '1000')
@@ -148,7 +148,7 @@ describe('FR34 RepriseCahierPage — première saisie', () => {
 
   it('sans date : message, rien n’est envoyé', async () => {
     const { user, envois } = afficher()
-    await user.click(await screen.findByRole('button', { name: 'J’ai compris, saisir le cahier' }))
+    await user.click(await screen.findByRole('button', { name: 'Saisir les soldes' }))
 
     await saisir(user, champSolde('Awa'), '1000')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -159,7 +159,7 @@ describe('FR34 RepriseCahierPage — première saisie', () => {
 
   it('refus REPRISE_DATE_INVALIDE : texte de la table des codes', async () => {
     const { user } = afficher({ put: () => erreur(400, 'REPRISE_DATE_INVALIDE', 'message serveur') })
-    await user.click(await screen.findByRole('button', { name: 'J’ai compris, saisir le cahier' }))
+    await user.click(await screen.findByRole('button', { name: 'Saisir les soldes' }))
     fireEvent.change(champDate(), { target: { value: '2026-11-01' } })
     await saisir(user, champSolde('Awa'), '1000')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
