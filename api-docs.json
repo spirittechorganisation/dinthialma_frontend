@@ -11826,91 +11826,65 @@
           "nature"
         ]
       },
-      "Ligne": {
+      "LigneImportCahier": {
         "type": "object",
-        "description": "Part d'un membre dans la distribution finale",
+        "description": "Une ligne du fichier et son sort",
         "properties": {
+          "numero": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Numéro de la ligne dans le fichier (l'en-tête est la ligne 1)"
+          },
+          "telephone": {
+            "type": "string",
+            "description": "Téléphone tel qu'écrit dans le fichier"
+          },
           "membreId": {
             "type": "string",
             "format": "uuid",
-            "description": "UUID du membership (tontine_membres.id)"
-          },
-          "userId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "UUID de l'utilisateur"
+            "description": "Membre reconnu ; null si la ligne est rejetée avant"
           },
           "firstName": {
-            "type": "string",
-            "description": "Prénom",
-            "example": "Awa"
+            "type": "string"
           },
           "lastName": {
-            "type": "string",
-            "description": "Nom de famille",
-            "example": "Diop"
+            "type": "string"
           },
-          "phone": {
+          "date": {
             "type": "string",
-            "description": "Numéro de téléphone normalisé",
-            "example": "221770000001"
+            "format": "date",
+            "description": "Date lue ; null si illisible"
           },
-          "statutMembre": {
+          "montant": {
+            "type": "number",
+            "description": "Montant lu, en FCFA ; null si illisible"
+          },
+          "note": {
+            "type": "string"
+          },
+          "acceptee": {
+            "type": "boolean",
+            "description": "true : ligne acceptée"
+          },
+          "motif": {
             "type": "string",
-            "description": "Statut actuel du membre dans la tontine (un membre SORTI ou retiré reçoit aussi sa part, B43)",
+            "description": "Motif du rejet ; null si acceptée",
             "enum": [
-              "ACTIF",
-              "SUSPENDU",
-              "SORTI"
+              "CHAMP_MANQUANT",
+              "TELEPHONE_INVALIDE",
+              "MEMBRE_INCONNU",
+              "MEMBRE_AMBIGU",
+              "DATE_INVALIDE",
+              "DATE_NON_ANTERIEURE",
+              "DATE_FUTURE",
+              "MONTANT_INVALIDE",
+              "NOTE_TROP_LONGUE",
+              "DOUBLON"
             ]
           },
-          "montantCotise": {
-            "type": "number",
-            "description": "Somme de ses cotisations VALIDÉES",
-            "example": 46000
-          },
-          "montantCommission": {
-            "type": "number",
-            "description": "Part de commission prélevée",
-            "example": 0
-          },
-          "montantRetire": {
-            "type": "number",
-            "description": "Retraits anticipés remis avant la distribution (B42)",
-            "example": 0
-          },
-          "montantNet": {
-            "type": "number",
-            "description": "Montant remis à la distribution = cotisé − commission − retiré",
-            "example": 46000
-          },
-          "moyenRemise": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Moyen de réception retenu (B57) ; absent pour un membre soldé ou une distribution antérieure",
-            "enum": [
-              "CASH",
-              "WAVE",
-              "ORANGE_MONEY"
-            ]
-          },
-          "fraisRemise": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "description": "Frais de l'opérateur retirés de la part nette (Wave : 1 % plafonné, B57)",
-            "example": 490
-          },
-          "montantVerse": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "description": "Somme versée au membre = montantNet − fraisRemise (B57)",
-            "example": 48510
+          "message": {
+            "type": "string",
+            "description": "Explication du rejet, lisible par le gestionnaire"
           }
         }
       },
@@ -11969,7 +11943,7 @@
             "type": "array",
             "description": "Toutes les lignes, dans l'ordre du fichier",
             "items": {
-              "$ref": "#/components/schemas/Ligne"
+              "$ref": "#/components/schemas/LigneImportCahier"
             }
           }
         }
@@ -14015,8 +13989,96 @@
             "type": "array",
             "description": "Lignes visibles par l'appelant (toutes, ou la sienne pour un membre)",
             "items": {
-              "$ref": "#/components/schemas/Ligne"
+              "$ref": "#/components/schemas/LigneDistributionFinale"
             }
+          }
+        }
+      },
+      "LigneDistributionFinale": {
+        "type": "object",
+        "description": "Part d'un membre dans la distribution finale",
+        "properties": {
+          "membreId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID du membership (tontine_membres.id)"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID de l'utilisateur"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "Prénom",
+            "example": "Awa"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Nom de famille",
+            "example": "Diop"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Numéro de téléphone normalisé",
+            "example": "221770000001"
+          },
+          "statutMembre": {
+            "type": "string",
+            "description": "Statut actuel du membre dans la tontine (un membre SORTI ou retiré reçoit aussi sa part, B43)",
+            "enum": [
+              "ACTIF",
+              "SUSPENDU",
+              "SORTI"
+            ]
+          },
+          "montantCotise": {
+            "type": "number",
+            "description": "Somme de ses cotisations VALIDÉES",
+            "example": 46000
+          },
+          "montantCommission": {
+            "type": "number",
+            "description": "Part de commission prélevée",
+            "example": 0
+          },
+          "montantRetire": {
+            "type": "number",
+            "description": "Retraits anticipés remis avant la distribution (B42)",
+            "example": 0
+          },
+          "montantNet": {
+            "type": "number",
+            "description": "Montant remis à la distribution = cotisé − commission − retiré",
+            "example": 46000
+          },
+          "moyenRemise": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Moyen de réception retenu (B57) ; absent pour un membre soldé ou une distribution antérieure",
+            "enum": [
+              "CASH",
+              "WAVE",
+              "ORANGE_MONEY"
+            ]
+          },
+          "fraisRemise": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Frais de l'opérateur retirés de la part nette (Wave : 1 % plafonné, B57)",
+            "example": 490
+          },
+          "montantVerse": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Somme versée au membre = montantNet − fraisRemise (B57)",
+            "example": 48510
           }
         }
       },
