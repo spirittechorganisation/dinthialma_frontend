@@ -10,14 +10,19 @@
  * Saisie en série (FR24) : après un encaissement, retour à « De qui ? » de la même tontine et de la même
  * période, toast « Reçu enregistré · Voir ». Montant prérempli (minimum en montant libre), dernier moyen gardé.
  *
+ * Saisie groupée (FR45, B49) : « Plusieurs » dans « De qui ? » → cocher les membres (montant prérempli, modifiable),
+ * « Enregistrer N paiements » en un envoi ; réussis en « Déjà payé », échecs cochés avec leur message, à renvoyer.
+ *
  * Desktop (≥ 1024 px) : « De qui ? » à gauche et « Combien ? » à droite sur le même écran ;
  * le membre choisi reste dans l'URL (?membre=id), comme sur mobile.
  */
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { clsx } from 'clsx'
-import { ChevronDown, ChevronRight, Search, PartyPopper, CalendarX, CalendarClock, RotateCw, Pencil } from 'lucide-react'
+import { ChevronDown, ChevronRight, Search, PartyPopper, CalendarX, CalendarClock, RotateCw, Pencil, ListChecks, X } from 'lucide-react'
+import { LigneLot, FeuilleMontant, FeuilleConfirmation, BilanEnvoi } from '@/components/encaisser/SaisieGroupee'
+import { useLot, type OptionsLot } from '@/hooks/useLot'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { EncaisserDesktop } from '@/pages/gestion/EncaisserDesktop'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
@@ -32,7 +37,7 @@ import { useCycle } from '@/hooks/useCycles'
 import { useOnline } from '@/hooks/useOnline'
 import { formatF } from '@/lib/format'
 import { erreurTontine, estJournaliere, nomPeriode, periodePayable, texteNonOuverte } from '@/lib/periodes'
-import { aPaye, avecEncaissementsRecents, avecSoldes, horsEncaissement, montantPrerempli, textePayes, type EncaissementRecent, type LigneEncaisser } from '@/lib/encaissement'
+import { aPaye, avecEncaissementsRecents, avecSoldes, horsEncaissement, montantPrerempli, nbPaiements, textePayes, type EncaissementRecent, type LigneEncaisser } from '@/lib/encaissement'
 import { estSolde } from '@/lib/retraits'
 import { useMembres } from '@/hooks/useMembres'
 import { AccountStatus, CotisationStatut, MembreStatut } from '@/types/common'
@@ -102,6 +107,8 @@ function EncaisserTontine({ tontineId }: { tontineId: string }) {
   const { data: tontine, isLoading: tontineChargement } = useTontine(tontineId)
   // FR24 : membres encaissés pendant la séance (affichés « payés » sans attendre le récapitulatif relu)
   const [recents, setRecents] = useState<Record<string, EncaissementRecent>>({})
+  // FR45 : mode « Plusieurs » (saisie groupée)
+  const [plusieurs, setPlusieurs] = useState(false)
   const stats = gestion.data?.tontines.find((t) => t.tontineId === tontineId)
   // Retard à encaisser : tour précisé (déjà remis) et / ou cotisation passée du tour
   const tourParam = params.get('tour')
@@ -190,6 +197,19 @@ function EncaisserTontine({ tontineId }: { tontineId: string }) {
     onChangeMembre: () => setParams(avecMembre(), { replace: true }),
     onEncaisse: apresEncaissement,
   }
+  const nonPayes = lignes.filter((l) => !horsEncaissement(l))
+  // FR45 : saisie groupée, mêmes tour, cotisation et montant prérempli que la saisie d'un membre
+  const optionsLot: OptionsLot = {
+    tontineId,
+    cycleId,
+    echeanceId,
+    montantDefaut: montantProps.montantDefaut,
+    montantMinimum: montantProps.montantMinimum,
+    evenement: montantProps.evenement,
+    dateDebutPeriode: montantProps.dateDebutPeriode,
+    disponibles: nonPayes.map((l) => l.membreId),
+    onEnregistres: (r) => setRecents((avant) => ({ ...avant, ...r })),
+  }
   const deQuiProps = {
     tontineId,
     periode,
@@ -219,6 +239,9 @@ function EncaisserTontine({ tontineId }: { tontineId: string }) {
         dateDebutPeriode={montantProps.dateDebutPeriode}
         lignes={lignes}
         membreId={membreAEncaisser?.membreId ?? null}
+        plusieurs={plusieurs}
+        onPlusieurs={setPlusieurs}
+        optionsLot={optionsLot}
         onChoisir={(id) => setParams(avecMembre(id), { replace: true })}
         onFermer={montantProps.onChangeMembre}
         onEncaisse={apresEncaissement}
@@ -234,16 +257,88 @@ function EncaisserTontine({ tontineId }: { tontineId: string }) {
       </Shell>
     )
   }
+  if (plusieurs) {
+    return (
+      <Shell title={`Encaisser · ${stats.nom}`}>
+        <DeQuiPlusieurs deQuiProps={deQuiProps} optionsLot={optionsLot} periode={`${periode}${suffixeTour}`} onTerminer={() => setPlusieurs(false)} />
+      </Shell>
+    )
+  }
   return (
     <Shell title={`Encaisser · ${stats.nom}`}>
-      <DeQuiContenu {...deQuiProps} />
+      <DeQuiContenu
+        {...deQuiProps}
+        actionNonPayes={nonPayes.length > 1 ? (
+          <button type="button" onClick={() => setPlusieurs(true)} className="h-11 px-3 -my-2 rounded-full text-sm font-semibold text-primary-800 inline-flex items-center gap-1.5">
+            <ListChecks size={16} aria-hidden /> Plusieurs
+          </button>
+        ) : undefined}
+      />
     </Shell>
+  )
+}
+
+// ─── « De qui ? » en mode « Plusieurs » (FR45) ───────────────────────────────
+
+function DeQuiPlusieurs({ deQuiProps, optionsLot, periode, onTerminer }: {
+  deQuiProps: Omit<Parameters<typeof DeQuiContenu>[0], 'actionNonPayes' | 'ligneNonPaye'>
+  optionsLot: OptionsLot
+  /** « Jour du 23/12 · retard » */
+  periode: string
+  onTerminer: () => void
+}) {
+  const lot = useLot(optionsLot)
+  const [confirmation, setConfirmation] = useState(false)
+  const nonPayes = deQuiProps.lignes.filter((l) => !horsEncaissement(l))
+  const n = lot.ids.length
+  const tous = n > 0 && n === nonPayes.length
+
+  return (
+    <>
+      <div className="mb-3 flex items-center gap-2">
+        <button type="button" onClick={onTerminer} className="h-11 px-3 rounded-full bg-white shadow-sm text-sm font-semibold inline-flex items-center gap-1.5">
+          <X size={16} aria-hidden /> Terminer
+        </button>
+        <p className="flex-1 text-sm font-semibold text-neutral-700 text-right" aria-live="polite">
+          {n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Cochez les membres qui ont payé'}
+        </p>
+      </div>
+      <div className="mb-3 space-y-2 empty:hidden"><BilanEnvoi lot={lot} /></div>
+      <div className="pb-28">
+        <DeQuiContenu
+          {...deQuiProps}
+          autoFocus={false}
+          actionNonPayes={nonPayes.length > 0 ? (
+            <button type="button" onClick={() => (tous ? lot.toutDecocher() : lot.toutCocher(nonPayes.map((l) => l.membreId)))} className="h-11 px-3 -my-2 rounded-full text-sm font-semibold text-primary-800">
+              {tous ? 'Tout décocher' : 'Tout cocher'}
+            </button>
+          ) : undefined}
+          ligneNonPaye={(l) => <LigneLot key={l.membreId} tontineId={optionsLot.tontineId} ligne={l} lot={lot} />}
+        />
+      </div>
+
+      <FeuilleMontant lot={lot} lignes={nonPayes} montantMinimum={optionsLot.montantMinimum} />
+      <FeuilleConfirmation tontineId={optionsLot.tontineId} lot={lot} periode={periode} ouverte={confirmation} onFermer={() => setConfirmation(false)} />
+
+      <div className="fixed inset-x-0 bottom-0 lg:left-64 z-20 bg-[#f2f3f5]/95 backdrop-blur px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="max-w-lg mx-auto">
+          <button
+            type="button"
+            onClick={() => setConfirmation(true)}
+            disabled={n === 0 || lot.isPending}
+            className="w-full h-14 rounded-full bg-primary-700 text-white text-[17px] font-bold hover:bg-primary-800 active:scale-[0.98] transition disabled:opacity-50"
+          >
+            {n === 0 ? 'Enregistrer' : `${lot.renvoi ? 'Renvoyer' : 'Enregistrer'} ${nbPaiements(n)} · ${formatF(lot.total)}`}
+          </button>
+        </div>
+      </div>
+    </>
   )
 }
 
 // ─── « De qui ? » ────────────────────────────────────────────────────────────
 
-function DeQuiContenu({ tontineId, periode, suffixeTour = '', lignes, compteur, evenement = false, autoFocus = true, onChoisir, selectedId }: {
+function DeQuiContenu({ tontineId, periode, suffixeTour = '', lignes, compteur, evenement = false, autoFocus = true, onChoisir, selectedId, actionNonPayes, ligneNonPaye }: {
   tontineId: string
   /** « Tour 3 », « Jour du 23/11 » */
   periode: string
@@ -257,6 +352,10 @@ function DeQuiContenu({ tontineId, periode, suffixeTour = '', lignes, compteur, 
   onChoisir: (membreId: string) => void
   /** Desktop : membre dont le formulaire est ouvert à droite */
   selectedId?: string
+  /** FR45 : « Plusieurs », puis « Tout cocher », à droite du titre « Pas encore payé » */
+  actionNonPayes?: ReactNode
+  /** FR45 : mode « Plusieurs », ligne cochable au lieu du lien vers « Combien ? » */
+  ligneNonPaye?: (l: LigneEncaisser) => ReactNode
 }) {
   const [q, setQ] = useState('')
   const filtre = (l: CycleRecapLigne) => {
@@ -293,9 +392,12 @@ function DeQuiContenu({ tontineId, periode, suffixeTour = '', lignes, compteur, 
 
       {nonPayes.length > 0 && (
         <section className="mt-3">
-          <h2 className="px-1 text-sm font-semibold text-neutral-600">Pas encore payé ({nonPayes.length})</h2>
-          <ul className="mt-2 bg-white rounded-3xl shadow-sm divide-y divide-neutral-100">
-            {nonPayes.map((l) => (
+          <div className="px-1 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-neutral-600">Pas encore payé ({nonPayes.length})</h2>
+            {actionNonPayes}
+          </div>
+          <ul className="mt-2 bg-white rounded-3xl shadow-sm divide-y divide-neutral-100 overflow-hidden">
+            {ligneNonPaye ? nonPayes.map(ligneNonPaye) : nonPayes.map((l) => (
               <li key={l.membreId}>
                 <button
                   onClick={() => onChoisir(l.membreId)}

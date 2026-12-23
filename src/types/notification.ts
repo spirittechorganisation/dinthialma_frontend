@@ -45,6 +45,8 @@ export enum NotificationType {
   SOLDE_DEPART                = 'SOLDE_DEPART',
   /** Gestionnaire : la remise automatique à l'échéance n'a pas pu se faire (B33 lot 3) ; lien cycleId */
   REMISE_AUTO_IMPOSSIBLE      = 'REMISE_AUTO_IMPOSSIBLE',
+  /** Membres : le gestionnaire a ouvert la caisse aux membres (B29) ; lien tontineId */
+  CAISSE_OUVERTE              = 'CAISSE_OUVERTE',
 }
 
 export interface NotificationItem {

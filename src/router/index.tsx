@@ -122,6 +122,7 @@ const UsersPage = lazy(() => import('@/pages/superadmin/UsersPage').then(m => ({
 const AllTontinesPage = lazy(() => import('@/pages/superadmin/AllTontinesPage').then(m => ({ default: m.AllTontinesPage })))
 const AllContributionsPage = lazy(() => import('@/pages/superadmin/AllContributionsPage').then(m => ({ default: m.AllContributionsPage })))
 const CodeListPage = lazy(() => import('@/pages/superadmin/CodeListPage').then(m => ({ default: m.CodeListPage })))
+const EnvoisPage = lazy(() => import('@/pages/superadmin/EnvoisPage').then(m => ({ default: m.EnvoisPage })))
 
 // Page détail tontine unifiée (SuperAdmin + Admin + Membre)
 
@@ -138,6 +139,7 @@ const TourPage = lazy(() => import('@/pages/tontine/TourPage').then(m => ({ defa
 const MembresTontinePage = lazy(() => import('@/pages/tontine/MembresTontinePage').then(m => ({ default: m.MembresTontinePage })))
 const MembreFichePage = lazy(() => import('@/pages/tontine/MembreFichePage').then(m => ({ default: m.MembreFichePage })))
 const RepriseCahierPage = lazy(() => import('@/pages/tontine/RepriseCahierPage').then(m => ({ default: m.RepriseCahierPage })))
+const CaissePage = lazy(() => import('@/pages/tontine/CaissePage').then(m => ({ default: m.CaissePage })))
 const ReglagesTontinePage = lazy(() => import('@/pages/tontine/ReglagesTontinePage').then(m => ({ default: m.ReglagesTontinePage })))
 const CreerTontinePage = lazy(() => import('@/pages/tontine/CreerTontinePage').then(m => ({ default: m.CreerTontinePage })))
 const ModifierTontinePage = lazy(() => import('@/pages/tontine/ModifierTontinePage').then(m => ({ default: m.ModifierTontinePage })))
@@ -255,6 +257,11 @@ const router = createBrowserRouter([{ element: <Racine />, children: [
     path: '/tontine/:id/reglages',
     element: <P><ReglagesTontinePage /></P>,
   },
+  // FR07 (B29) : caisse de la tontine
+  {
+    path: '/tontine/:id/caisse',
+    element: <P><CaissePage /></P>,
+  },
   {
     path: '/tontine/:id/reprise',
     element: <P><RepriseCahierPage /></P>,
@@ -292,6 +299,11 @@ const router = createBrowserRouter([{ element: <Racine />, children: [
   {
     path: '/superadmin/code-list',
     element: <RoleRoute requiredRoles={[UserRole.SUPER_ADMIN]}><S><CodeListPage /></S></RoleRoute>,
+  },
+  {
+    // FR47 : journal des envois WhatsApp / SMS
+    path: '/superadmin/envois',
+    element: <RoleRoute requiredRoles={[UserRole.SUPER_ADMIN]}><S><EnvoisPage /></S></RoleRoute>,
   },
 
   // Admin

@@ -150,10 +150,13 @@ export interface PinSetupRequest {
   deviceInfo?: string
 }
 
-/** Réponse de `pin/setup` (B53) */
+/** Réponse de `pin/setup` (B53, B55) */
 export interface PinSetupResponse {
   /** true : cet appareil est de confiance, le PIN suffira pendant des mois */
   confiance?: boolean
+  /** B55 : jetons de la nouvelle session hors ligne, présents seulement quand `confiance` = true */
+  access_token?: string
+  refresh_token?: string
 }
 
 export interface PinResetRequest {

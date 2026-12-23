@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { zPhone } from '@/lib/validation'
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/Input'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { AuthShell, AuthSteps, AuthAlert } from '@/components/auth/AuthShell'
 import { RenvoyerCode } from '@/components/auth/RenvoyerCode'
+import { BoutonEnvoiCode } from '@/components/auth/BoutonEnvoiCode'
 import { erreurOtp, finAttente } from '@/lib/securite'
 import { PinScreen, PIN_LENGTH } from '@/components/auth/PinPad'
 
@@ -48,10 +49,12 @@ export function PinResetPage() {
     return () => clearTimeout(minuteur)
   }, [pinError])
   const [error, setError] = useState<string | null>(null)
-  // OTP_RATE_LIMITED (SE07) : « Renvoyer le code » inactif jusqu'à cette date
-  const [renvoiJusqua, setRenvoiJusqua] = useState<number | null>(null)
+  // OTP_RATE_LIMITED (SE07) : envoi inactif jusqu'à cette date, pour ce numéro seulement (FR43)
+  const [attente, setAttente] = useState<{ numero: string; jusqua: number } | null>(null)
+  const attentePour = (numero: string) => (attente?.numero === numero ? attente.jusqua : null)
 
   const form1 = useForm<Step1Data>({ resolver: zodResolver(step1Schema), defaultValues: { phone: storedPhone || '+221' } })
+  const numeroSaisi = useWatch({ control: form1.control, name: 'phone' })
   const form2 = useForm<Step2Data>({ resolver: zodResolver(step2Schema) })
 
   // Étape 1 — envoi OTP
@@ -60,7 +63,7 @@ export function PinResetPage() {
     try { await authService.sendPinResetOtp({ phone: p }) } catch (err) {
       // Anti-énumération : seule la limite d'envoi est montrée (elle vaut pour tout numéro)
       const e = erreurOtp(err)
-      if (e.attente) { setRenvoiJusqua(finAttente(e.attente)); setError(e.texte) }
+      if (e.attente) { setAttente({ numero: p, jusqua: finAttente(e.attente) }); setError(e.texte) }
     }
     setPhone(p)
     setStep('otp')
@@ -73,7 +76,7 @@ export function PinResetPage() {
       toast.success('Nouveau code envoyé')
     } catch (err) {
       const e = erreurOtp(err)
-      if (e.attente) { setRenvoiJusqua(finAttente(e.attente)); setError(e.texte) }
+      if (e.attente) { setAttente({ numero: phone, jusqua: finAttente(e.attente) }); setError(e.texte) }
       else toast.success('Nouveau code envoyé')
     }
   }
@@ -173,9 +176,7 @@ export function PinResetPage() {
             type="tel" inputMode="tel" autoComplete="tel" placeholder="77 000 00 00" icon={<Phone size={16} />}
             error={form1.formState.errors.phone?.message} />
           {error && <AuthAlert>{error}</AuthAlert>}
-          <Button type="submit" className="w-full" size="lg" loading={form1.formState.isSubmitting}>
-            Recevoir le code SMS
-          </Button>
+          <BoutonEnvoiCode jusqua={attentePour(numeroSaisi)} onFin={() => setError(null)} loading={form1.formState.isSubmitting}>Recevoir le code SMS</BoutonEnvoiCode>
         </form>
       )}
 
@@ -195,7 +196,7 @@ export function PinResetPage() {
           <Button type="submit" className="w-full" size="lg" loading={form2.formState.isSubmitting}>
             <Check size={18} /> Vérifier le code
           </Button>
-          <RenvoyerCode jusqua={renvoiJusqua} onClick={resendOtp} />
+          <RenvoyerCode jusqua={attentePour(phone)} onClick={resendOtp} />
         </form>
       )}
     </AuthShell>

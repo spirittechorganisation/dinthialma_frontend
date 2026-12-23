@@ -42,8 +42,11 @@ export type ApiErrorCode =
   | 'RETRAIT_DEJA_EN_COURS' | 'RETRAIT_NOT_PENDING'
   // Reprise d'une épargne commencée sur un cahier (B41)
   | 'REPRISE_NON_AUTORISEE' | 'REPRISE_FIGEE' | 'REPRISE_DATE_INVALIDE' | 'TOUR_DE_REPRISE'
+  | 'REPRISE_FICHIER_INVALIDE' | 'REPRISE_IMPORT_REJETE' | 'REPRISE_DEJA_SAISIE' | 'FICHIER_TROP_VOLUMINEUX'
   // Moyens de paiement et de réception (B57)
   | 'METHODE_NON_ACCEPTEE' | 'MOYEN_REMISE_NON_ACCEPTE' | 'MOYENS_NON_MODIFIABLES'
+  // Caisse de la tontine (B29)
+  | 'CAISSE_NON_VISIBLE' | 'VISIBILITE_CAISSE_NON_MODIFIABLE'
   // Commissions (B30)
   | 'COMMISSION_ALREADY_EXISTS' | 'COMMISSION_PERCENTAGE_TOO_HIGH'
   // Clôture de tontine (B33 / TERMINEE)
@@ -138,6 +141,8 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   COMMISSION_PERCENTAGE_TOO_HIGH: 'La commission ne peut pas dépasser 100 %.',
   // Moyens de paiement (B57) : la liste des moyens (data.moyensAcceptes) est ajoutée par messageErreur
   METHODE_NON_ACCEPTEE: 'Ce moyen n’est pas accepté dans cette tontine.',
+  CAISSE_NON_VISIBLE: 'La caisse de cette tontine n’est visible que du gestionnaire.',
+  VISIBILITE_CAISSE_NON_MODIFIABLE: 'La caisse est déjà ouverte aux membres : ce choix est définitif.',
   MOYEN_REMISE_NON_ACCEPTE: 'Ce moyen de réception n’est pas proposé dans cette tontine.',
   MOYENS_NON_MODIFIABLES: 'Les moyens de paiement sont fixés au démarrage de la tontine : ils ne peuvent plus changer.',
   // Règle de retrait fixée au démarrage (B56)
@@ -158,6 +163,10 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
   REPRISE_FIGEE: 'La reprise du cahier est figée : les soldes ne sont plus modifiables.',
   REPRISE_DATE_INVALIDE: 'La date du cahier doit être antérieure à la date de début de l’épargne.',
   TOUR_DE_REPRISE: 'Aucun paiement sur la reprise du cahier : choisissez une période de l’épargne.',
+  REPRISE_FICHIER_INVALIDE: 'Fichier illisible : enregistrez le cahier en CSV (colonnes telephone, date, montant, note).',
+  REPRISE_IMPORT_REJETE: 'Des lignes sont à corriger : rien n’a été importé.',
+  REPRISE_DEJA_SAISIE: 'Le cahier est déjà reporté dans cette épargne.',
+  FICHIER_TROP_VOLUMINEUX: 'Fichier trop gros : 1 Mo et 10 000 lignes au plus.',
   // Clôture tontine
   TONTINE_NON_CLOTURABLE: "Cette tontine ne peut pas être clôturée pour le moment.",
   TONTINE_CLOTURE_A_CONFIRMER: "Des points restent en suspens. Vérifiez et confirmez la clôture.",
@@ -168,6 +177,14 @@ const TEXTES: Partial<Record<ApiErrorCode, string>> = {
 }
 
 /** Texte à afficher pour une erreur ; `repli` si ni texte front ni message serveur. */
+/**
+ * Texte d'un code d'erreur reçu hors d'une erreur HTTP (ex. une ligne refusée d'une saisie groupée, B49) :
+ * texte front, sinon message du serveur, sinon `repli`.
+ */
+export function texteCode(code: string, serverMessage?: string | null, repli = 'Une erreur est survenue. Réessayez.'): string {
+  return TEXTES[code as ApiErrorCode] ?? (serverMessage || repli)
+}
+
 export function messageErreur(err: unknown, repli = 'Une erreur est survenue. Réessayez.'): string {
   const { code, serverMessage } = parseApiError(err)
   if (code === 'METHODE_NON_ACCEPTEE' || code === 'MOYEN_REMISE_NON_ACCEPTE') {

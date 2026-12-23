@@ -1,5 +1,5 @@
 import { http } from 'msw'
-import { API, ok, page } from '../api'
+import { API, ok, page, erreur } from '../api'
 import { uneTontine } from '../../factories/tontine'
 import { uneCommission } from '../../factories/commission'
 import { TontineStatut } from '@/types/common'
@@ -8,6 +8,8 @@ const T1 = uneTontine({ id: 't1', nom: 'Famille' })
 const T2 = uneTontine({ id: 't2', nom: 'Amis', statut: TontineStatut.BROUILLON })
 
 export const tontinesHandlers = [
+  // FR07 (B29) : par défaut, caisse non visible (rubrique masquée) ; les tests de la caisse la remplacent
+  http.get(`${API}/v1/tontines/:id/caisse`, () => erreur(403, 'CAISSE_NON_VISIBLE', 'Caisse non visible')),
   http.get(`${API}/v1/tontines`, () => page([T1, T2])),
   http.post(`${API}/v1/tontines`, async ({ request }) => {
     const body = await request.json() as Record<string, unknown>

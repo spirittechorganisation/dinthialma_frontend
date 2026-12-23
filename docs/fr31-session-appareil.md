@@ -48,6 +48,7 @@ Le rejeu dans la même seconde passe encore, car Keycloak date ses jetons à la 
   - Vérifié sur l'API : après `pin/setup`, `/refresh` avec le jeton du login → 401.
   - Sans correction, l'utilisateur était déconnecté vers `/login` (numéro effacé) dans les 5 minutes suivant la création de son PIN, donc juste après l'inscription.
   - Correction : après la création, le front se reconnecte aussitôt avec ce PIN (`login-pin` et `appareilId`) et enregistre les nouveaux jetons. Si `pin/setup` renvoie un jour des jetons, ils sont pris directement.
+  - **Remplacé par FR44 (2026-12-23)** : B55 renvoie les jetons dans la réponse de `pin/setup` ; ils sont enregistrés directement et la reconnexion par `login-pin` est supprimée.
   - **À demander au backend** : renvoyer les jetons de la nouvelle session dans la réponse de `pin/setup`.
 - Connexion par mot de passe avec un PIN existant : rien à faire de plus. Vérifié : jeton `Offline` reçu.
 

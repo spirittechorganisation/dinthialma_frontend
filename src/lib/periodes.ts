@@ -10,7 +10,7 @@
  *
  * Les écrans testent le `code` de l'erreur (B02), jamais son texte ; le message du serveur reste le repli.
  */
-import { messageErreur, parseApiError } from '@/lib/apiError'
+import { messageErreur, parseApiError, texteCode } from '@/lib/apiError'
 import { TontineType } from '@/types/tontine'
 import { rythmeDe } from '@/lib/tontineLabels'
 
@@ -104,37 +104,39 @@ export interface ErreurTontine {
   texte: string
 }
 
+type ContexteErreur = { role?: 'gestionnaire' | 'membre'; evenement?: boolean; dateDebut?: string | null; dateFin?: string | null }
+
+/** Textes qui dépendent de l'écran (date, rôle) ; null : texte ordinaire du code */
+function texteContexte(code: string, contexte: ContexteErreur): string | null {
+  switch (code) {
+    case 'DATE_DEBUT_PASSEE':
+      return 'La date de début est passée : choisissez aujourd’hui ou une date future.'
+    case 'TOUR_NON_COMMENCE':
+      return contexte.dateDebut ? texteNonCommence(!!contexte.evenement, contexte.dateDebut) : null
+    case 'CLOTURE_FINALE_PREMATUREE':
+      return contexte.dateFin ? texteClotureFinale(contexte.dateFin) : null
+    case 'ECHEANCE_NON_OUVERTE':
+      return contexte.evenement && contexte.dateDebut ? texteNonOuverte(contexte.dateDebut) : null
+    case 'MEMBRE_INACTIF':
+      return contexte.role === 'membre'
+        ? 'Votre participation à cette tontine est suspendue ou terminée : vous ne pouvez plus cotiser. Contactez votre gestionnaire.'
+        : 'La participation de ce membre est suspendue ou terminée : réactivez-le pour enregistrer un paiement.'
+  }
+  return null
+}
+
 /**
  * Texte d'une erreur du backend, avec la date quand l'écran la connaît.
  * Codes non concernés : `messageErreur` (texte front, sinon message du serveur, sinon `repli`).
  */
-export function erreurTontine(
-  err: unknown,
-  contexte: { role?: 'gestionnaire' | 'membre'; evenement?: boolean; dateDebut?: string | null; dateFin?: string | null } = {},
-  repli?: string,
-): ErreurTontine {
+export function erreurTontine(err: unknown, contexte: ContexteErreur = {}, repli?: string): ErreurTontine {
   const { code } = parseApiError(err)
-  switch (code) {
-    case 'DATE_DEBUT_PASSEE':
-      return { code, texte: 'La date de début est passée : choisissez aujourd’hui ou une date future.' }
-    case 'TOUR_NON_COMMENCE':
-      if (contexte.dateDebut) return { code, texte: texteNonCommence(!!contexte.evenement, contexte.dateDebut) }
-      break
-    case 'CLOTURE_FINALE_PREMATUREE':
-      if (contexte.dateFin) return { code, texte: texteClotureFinale(contexte.dateFin) }
-      break
-    case 'ECHEANCE_NON_OUVERTE':
-      if (contexte.evenement && contexte.dateDebut) return { code, texte: texteNonOuverte(contexte.dateDebut) }
-      break
-    case 'MEMBRE_INACTIF':
-      return {
-        code,
-        texte: contexte.role === 'membre'
-          ? 'Votre participation à cette tontine est suspendue ou terminée : vous ne pouvez plus cotiser. Contactez votre gestionnaire.'
-          : 'La participation de ce membre est suspendue ou terminée : réactivez-le pour enregistrer un paiement.',
-      }
-  }
-  return { code, texte: messageErreur(err, repli) }
+  return { code, texte: texteContexte(code, contexte) ?? messageErreur(err, repli) }
+}
+
+/** Même texte à partir d'un code et d'un message (ligne refusée d'une saisie groupée, B49) */
+export function erreurTontineCode(code: string, serverMessage: string | null | undefined, contexte: ContexteErreur = {}, repli?: string): ErreurTontine {
+  return { code, texte: texteContexte(code, contexte) ?? texteCode(code, serverMessage, repli) }
 }
 
 // ─── Vocabulaire d'une période (FR25) ────────────────────────────────────────

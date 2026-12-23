@@ -33,7 +33,8 @@ function categorie(type: NotificationType): Categorie {
     case NotificationType.RETRAIT_DEMANDE:
     case NotificationType.RETRAIT_ACCEPTE:
     case NotificationType.RETRAIT_REFUSE:
-    case NotificationType.NUMERO_PAIEMENT_MODIFIE: return 'paiement'
+    case NotificationType.NUMERO_PAIEMENT_MODIFIE:
+    case NotificationType.CAISSE_OUVERTE: return 'paiement'
     case NotificationType.COTISATION_VALIDEE: return 'validation'
     case NotificationType.PAIEMENT_EN_RETARD:
     case NotificationType.RAPPEL_COTISATION:
@@ -123,6 +124,9 @@ function destination(n: NotificationItem, t: MaTontine | undefined): string | nu
     // FR39 : numéro Wave ou Orange Money du gestionnaire modifié → la fiche de la tontine
     case NotificationType.NUMERO_PAIEMENT_MODIFIE:
       return tid ? `/tontine/${tid}` : null
+    // FR07 (B29) : caisse ouverte aux membres → la rubrique Caisse
+    case NotificationType.CAISSE_OUVERTE:
+      return tid ? `/tontine/${tid}/caisse` : null
     case NotificationType.DEMANDE_ADHESION:
       return tid ? `/a-valider?tontine=${tid}${n.demandeId ? `&demande=${n.demandeId}` : ''}` : '/a-valider'
     case NotificationType.ADHESION_REFUSEE:

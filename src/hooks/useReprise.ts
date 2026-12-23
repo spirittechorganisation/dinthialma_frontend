@@ -54,6 +54,29 @@ export function useEnregistrerReprise() {
   })
 }
 
+/** Simulation : rapport sans rien écrire, aucune donnée à relire */
+export function useSimulerImportCahier() {
+  return useMutation({
+    mutationFn: ({ tontineId, fichier }: { tontineId: string; fichier: File }) => repriseService.importer(tontineId, fichier, true),
+  })
+}
+
+export function useImporterCahier() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ tontineId, fichier }: { tontineId: string; fichier: File }) => repriseService.importer(tontineId, fichier, false),
+    onSuccess: (_, { tontineId }) => invaliderReprise(queryClient, tontineId),
+  })
+}
+
+export function useAnnulerImportCahier() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (tontineId: string) => repriseService.annulerImport(tontineId),
+    onSuccess: (_, tontineId) => invaliderReprise(queryClient, tontineId),
+  })
+}
+
 export function useFigerReprise() {
   const queryClient = useQueryClient()
   return useMutation({

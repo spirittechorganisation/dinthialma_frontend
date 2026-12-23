@@ -66,8 +66,8 @@ describe('FR41 CreerTontinePage — noms des champs et erreur de date', () => {
     await jusquAuxDates(user)
     fireEvent.change(screen.getByLabelText('Événement'), { target: { value: '2026-12-31' } })
     fireEvent.change(screen.getByLabelText('Début'), { target: { value: '2026-11-21' } })
-    // « Jusqu'à quand ? » → commission → moyens de paiement → moyens de réception → récapitulatif
-    for (let i = 0; i < 4; i++) await user.click(principal('Continuer'))
+    // « Jusqu'à quand ? » → commission → moyens de paiement → moyens de réception → caisse (FR07) → récapitulatif
+    for (let i = 0; i < 5; i++) await user.click(principal('Continuer'))
     await user.click(principal('Créer la tontine'))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE)
