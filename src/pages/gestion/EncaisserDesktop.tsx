@@ -6,17 +6,21 @@
  * À droite : formulaire compact (montant au clavier, moyens sur une ligne, référence et note visibles),
  * bouton « Encaisser » toujours visible en bas du panneau. Entrée valide le formulaire.
  * Saisie en série (FR24) : après un encaissement, le panneau se referme et la recherche reprend le focus.
+ * Saisie groupée (FR45, B49) : « Plusieurs » → cases à cocher à gauche (Entrée coche la ligne active),
+ * total, moyen, envoi et résultat à droite.
  */
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { clsx } from 'clsx'
-import { ArrowLeft, Search, ChevronRight, PartyPopper, MousePointerClick, X } from 'lucide-react'
+import { ArrowLeft, Search, ChevronRight, PartyPopper, MousePointerClick, X, ListChecks } from 'lucide-react'
+import { LigneLot, FeuilleMontant, ConfirmationLot, BilanEnvoi } from '@/components/encaisser/SaisieGroupee'
+import { useLot, type OptionsLot } from '@/hooks/useLot'
 import { InitialsAvatar } from '@/components/ui/Section'
 import { PaymentMethodTiles } from '@/components/pay/PaymentMethodTiles'
 import { useMethodeEncaissement } from '@/hooks/useMoyensPaiement'
 import { useAdminRecordCotisation } from '@/hooks/useCotisations'
 import { useOnline } from '@/hooks/useOnline'
-import { horsEncaissement, type LigneEncaisser } from '@/lib/encaissement'
+import { horsEncaissement, nbPaiements, type LigneEncaisser } from '@/lib/encaissement'
 import { estSolde } from '@/lib/retraits'
 import { formatF } from '@/lib/format'
 import { erreurTontine } from '@/lib/periodes'
@@ -42,6 +46,10 @@ interface EncaisserDesktopProps {
   dateDebutPeriode?: string | null
   lignes: LigneEncaisser[]
   membreId: string | null
+  /** FR45 : mode « Plusieurs » (saisie groupée) */
+  plusieurs: boolean
+  onPlusieurs: (actif: boolean) => void
+  optionsLot: OptionsLot
   onChoisir: (membreId: string) => void
   onFermer: () => void
   /** Encaissement enregistré : retour à la liste (FR24) */
@@ -71,6 +79,16 @@ export function EncaisserDesktop(p: EncaisserDesktopProps) {
   const visibles = (onglet === 'aEncaisser' ? nonPayes : payes).filter(filtre)
   const membre = p.membreId ? nonPayes.find((l) => l.membreId === p.membreId) : undefined
   const pct = p.lignes.length ? Math.round((payes.length / p.lignes.length) * 100) : 0
+  // FR45 : saisie groupée ; tout est oublié en sortant du mode
+  const lot = useLot(p.optionsLot)
+  const modeLot = p.plusieurs && onglet === 'aEncaisser'
+  const basculerMode = () => {
+    if (p.plusieurs) lot.reinitialiser()
+    else { p.onFermer(); setOnglet('aEncaisser') }
+    p.onPlusieurs(!p.plusieurs)
+  }
+  const n = lot.ids.length
+  const tous = n > 0 && n === nonPayes.length
 
   useEffect(() => { setCurseur(0) }, [q, onglet])
   // Garde la ligne active visible pendant la navigation au clavier
@@ -85,7 +103,11 @@ export function EncaisserDesktop(p: EncaisserDesktopProps) {
   const onKeyRecherche = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setCurseur((c) => Math.min(c + 1, visibles.length - 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setCurseur((c) => Math.max(c - 1, 0)) }
-    else if (e.key === 'Enter' && visibles[curseur]) { e.preventDefault(); ouvrir(visibles[curseur]) }
+    else if (e.key === 'Enter' && visibles[curseur]) {
+      e.preventDefault()
+      if (modeLot) lot.basculer(visibles[curseur].membreId)
+      else ouvrir(visibles[curseur])
+    }
   }
 
   return (
@@ -132,6 +154,16 @@ export function EncaisserDesktop(p: EncaisserDesktopProps) {
                 className="w-full h-11 pl-11 pr-4 rounded-2xl bg-neutral-100 text-[15px] outline-none focus:ring-2 focus:ring-primary-600"
               />
             </div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-neutral-600" aria-live="polite">
+                {p.plusieurs ? (n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Cochez les membres qui ont payé') : 'Un membre à la fois'}
+              </p>
+              {(p.plusieurs || nonPayes.length > 1) && (
+                <button type="button" onClick={basculerMode} className="h-9 px-3 rounded-full bg-neutral-100 text-sm font-semibold text-neutral-800 hover:bg-neutral-200 inline-flex items-center gap-1.5">
+                  {p.plusieurs ? <><X size={15} aria-hidden /> Terminer</> : <><ListChecks size={15} aria-hidden /> Plusieurs</>}
+                </button>
+              )}
+            </div>
             <div role="tablist" className="grid grid-cols-2 rounded-full bg-neutral-100 p-1">
               {([['aEncaisser', `À encaisser (${nonPayes.length})`], ['paye', `Déjà payé (${payes.length})`]] as const).map(([id, label]) => (
                 <button
@@ -148,7 +180,9 @@ export function EncaisserDesktop(p: EncaisserDesktopProps) {
           </div>
 
           <ul ref={listeRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2" aria-label="Membres">
-            {visibles.length === 0 ? (
+            {modeLot && visibles.length > 0 ? visibles.map((l, i) => (
+              <LigneLot key={l.membreId} tontineId={p.tontineId} ligne={l} lot={lot} compact index={i} active={i === curseur} />
+            )) : visibles.length === 0 ? (
               <li className="px-4 py-10 text-center text-sm text-neutral-500">
                 {q ? 'Aucun membre ne correspond.' : onglet === 'aEncaisser' ? 'Tout le monde a payé ce tour ✓' : 'Personne n\'a encore payé.'}
               </li>
@@ -198,7 +232,24 @@ export function EncaisserDesktop(p: EncaisserDesktopProps) {
 
         {/* Formulaire */}
         <section className="bg-white rounded-3xl shadow-sm flex flex-col min-h-0 overflow-hidden">
-          {membre ? (
+          {p.plusieurs ? (
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-neutral-900">{n ? `${lot.renvoi ? 'Renvoyer' : 'Enregistrer'} ${nbPaiements(n)}` : 'Saisie groupée'}</h2>
+                  <p className="text-sm text-neutral-500">Cochez à gauche ; montant modifiable sur chaque ligne.</p>
+                </div>
+                {nonPayes.length > 0 && (
+                  <button type="button" onClick={() => (tous ? lot.toutDecocher() : lot.toutCocher(nonPayes.map((l) => l.membreId)))} className="h-9 px-3 rounded-full bg-neutral-100 text-sm font-semibold text-neutral-800 hover:bg-neutral-200">
+                    {tous ? 'Tout décocher' : `Tout cocher (${nonPayes.length})`}
+                  </button>
+                )}
+              </div>
+              <BilanEnvoi lot={lot} />
+              <ConfirmationLot tontineId={p.tontineId} lot={lot} periode={`${p.periode}${p.suffixeTour ?? ''}`} compact />
+              <FeuilleMontant lot={lot} lignes={nonPayes} montantMinimum={p.montantMinimum} />
+            </div>
+          ) : membre ? (
             <FormulaireEncaissement
               key={membre.membreId}
               {...p}

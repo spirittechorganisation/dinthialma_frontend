@@ -68,6 +68,49 @@ export interface AdminRecordCotisationRequest {
   note?: string
 }
 
+// ─── Saisie groupée des encaissements (B49) ──────────────────────────────────
+export interface SaisieGroupeeLigne {
+  membreId: string
+  /** Défaut backend : montant de la tontine ; le front l'envoie toujours (montant affiché) */
+  montant?: number
+  methodePaiement?: string
+  referenceTransaction?: string
+  note?: string
+}
+
+export interface SaisieGroupeeRequest {
+  cycleId: string
+  /** Facultatif : échéance en cours par défaut ; à renseigner pour un retard */
+  echeanceId?: string
+  /** Moyen commun au lot */
+  methodePaiement?: string
+  /** Facultatif : maintenant */
+  datePaiement?: string
+  /** 1 à 100 lignes par envoi */
+  lignes: SaisieGroupeeLigne[]
+}
+
+export interface SaisieGroupeeResultat {
+  /** Rang de la ligne dans la requête (à partir de 1) */
+  ligne: number
+  membreId: string
+  succes: boolean
+  cotisationId?: string | null
+  statut?: string | null
+  montant?: number | null
+  /** Code stable en cas d'échec : COTISATION_ALREADY_EXISTS, MEMBRE_INACTIF, ECHEANCE_NON_OUVERTE… */
+  code?: string | null
+  message?: string | null
+}
+
+export interface SaisieGroupeeResponse {
+  total: number
+  enregistrees: number
+  echecs: number
+  montantTotal: number
+  resultats: SaisieGroupeeResultat[]
+}
+
 // ─── Détail d'une échéance dans le récap d'un tour ───────────────────────────
 export interface EcheanceRecap {
   echeanceId: string
